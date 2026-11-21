@@ -73,6 +73,16 @@ The engine links only nlohmann/json.
 ctest --preset debug
 ```
 
+Memory and undefined-behaviour checks (AddressSanitizer + UBSan):
+
+```
+cmake --preset debug-asan && cmake --build --preset debug-asan && ctest --preset debug-asan
+```
+
+Formatting uses the committed `.clang-format` (LLVM 18); static analysis uses
+`.clang-tidy`, with the disabled checks documented in that file. CI runs the
+sanitizer build, a format check, and clang-tidy on changed files.
+
 Tests use GoogleTest and live in `tests/`. Naming convention and fixtures: `docs/specs/testing.md`.
 
 ## Repository layout

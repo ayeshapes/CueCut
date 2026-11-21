@@ -1,0 +1,8 @@
+# Base: Google C++ style, adjusted to the repo's 4-space indent (.editorconfig).
+BasedOnStyle: Google
+Language: Cpp
+Standard: c++20
+IndentWidth: 4
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4
+ColumnLimit: 100

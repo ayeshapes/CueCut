@@ -1,0 +1,22 @@
+# clang-tidy configuration. Every finding is an error (see WarningsAsErrors).
+#
+# Disabled checks, and why:
+#   modernize-use-trailing-return-type    style noise; the codebase uses leading return types.
+#   readability-magic-numbers             domain constants (minutes per hour, minor units)
+#                                         are clearer inline in small functions; revisit later.
+#   readability-identifier-length         short domain names (id, day, t) are fine in small scopes.
+#   bugprone-easily-swappable-parameters  fires on every function taking several ints or ids;
+#                                         strong id types are the real fix, tracked separately.
+Checks: >
+  -*,
+  bugprone-*,
+  performance-*,
+  modernize-*,
+  readability-*,
+  -modernize-use-trailing-return-type,
+  -readability-magic-numbers,
+  -readability-identifier-length,
+  -bugprone-easily-swappable-parameters
+WarningsAsErrors: '*'
+# Only report findings in our own headers, not vcpkg or the standard library.
+HeaderFilterRegex: '.*/(engine|importer|api|cli|tests)/.*'

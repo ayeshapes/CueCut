@@ -20,37 +20,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [debug, release]
-    env:
-      VCPKG_DISABLE_METRICS: "1"
-
+        # debug-asan builds with AddressSanitizer + UndefinedBehaviorSanitizer.
+        preset: [debug, release, debug-asan]
     steps:
       - uses: actions/checkout@v4
-
-      - name: Read vcpkg baseline from vcpkg.json
-        id: baseline
-        run: echo "sha=$(jq -r '."builtin-baseline"' vcpkg.json)" >> "$GITHUB_OUTPUT"
-
-      # Caches the vcpkg checkout (with its bootstrapped binary) and vcpkg's
-      # binary archives. Any change to vcpkg.json produces a new key.
-      - name: Restore vcpkg cache
-        id: vcpkg-cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/vcpkg
-            ~/.cache/vcpkg/archives
-          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
-
-      - name: Install vcpkg at the pinned baseline
-        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
-        run: |
-          git clone https://github.com/microsoft/vcpkg.git "$HOME/vcpkg"
-          git -C "$HOME/vcpkg" checkout "${{ steps.baseline.outputs.sha }}"
-          "$HOME/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
-
-      - name: Point VCPKG_ROOT at the checkout
-        run: echo "VCPKG_ROOT=$HOME/vcpkg" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-vcpkg
 
       # -Werror=dev turns CMake's own warnings into errors; compiler warnings
       # are already errors through the cuecut_warnings target.
@@ -63,3 +37,42 @@ jobs:
       # --no-tests=error: a run that discovers zero tests is a failure, not a pass.
       - name: Test
         run: ctest --preset ${{ matrix.preset }} --no-tests=error
+
+  format:
+    name: clang-format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang-format 18
+        run: sudo apt-get update -q && sudo apt-get install -y -q clang-format-18
+      - name: Check formatting
+        run: |
+          git ls-files '*.cpp' '*.hpp' '*.h' \
+            | xargs -r clang-format-18 --dry-run --Werror --style=file
+
+  tidy:
+    name: clang-tidy (changed files)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-vcpkg
+      - name: Install clang-tidy 18
+        run: sudo apt-get update -q && sudo apt-get install -y -q clang-tidy-18
+      - name: Configure (exports compile_commands.json)
+        run: cmake --preset debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+      - name: Run clang-tidy on changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          files="$(.github/scripts/changed_cpp_files.sh "$BASE_SHA")"
+          if [ -z "$files" ]; then
+            echo "No C++ sources to analyse."
+            exit 0
+          fi
+          echo "Analysing:"; echo "$files"
+          # shellcheck disable=SC2086
+          clang-tidy-18 -p build/debug --quiet $files

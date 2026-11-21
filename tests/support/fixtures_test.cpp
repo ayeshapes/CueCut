@@ -1,10 +1,10 @@
+#include "fixtures.hpp"
+
 #include <gtest/gtest.h>
 
 #include <filesystem>
 #include <fstream>
 #include <string>
-
-#include "fixtures.hpp"
 
 TEST(FixturePath, ResolvesAnExistingFixtureFile) {
     const auto path = cuecut::testing::fixture_path("sample.txt");

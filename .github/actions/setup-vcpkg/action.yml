@@ -1,0 +1,36 @@
+name: Set up vcpkg
+description: >
+  Restores or installs vcpkg at the baseline pinned in vcpkg.json, caches its
+  binary archives, and exports VCPKG_ROOT. Run actions/checkout first.
+runs:
+  using: composite
+  steps:
+    - name: Read vcpkg baseline from vcpkg.json
+      id: baseline
+      shell: bash
+      run: echo "sha=$(jq -r '."builtin-baseline"' vcpkg.json)" >> "$GITHUB_OUTPUT"
+
+    # Caches the vcpkg checkout (with its bootstrapped binary) and vcpkg's
+    # binary archives. Any change to vcpkg.json produces a new key.
+    - name: Restore vcpkg cache
+      id: vcpkg-cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/vcpkg
+          ~/.cache/vcpkg/archives
+        key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
+
+    - name: Install vcpkg at the pinned baseline
+      if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        git clone https://github.com/microsoft/vcpkg.git "$HOME/vcpkg"
+        git -C "$HOME/vcpkg" checkout "${{ steps.baseline.outputs.sha }}"
+        "$HOME/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+
+    - name: Point VCPKG_ROOT at the checkout
+      shell: bash
+      run: |
+        echo "VCPKG_ROOT=$HOME/vcpkg" >> "$GITHUB_ENV"
+        echo "VCPKG_DISABLE_METRICS=1" >> "$GITHUB_ENV"

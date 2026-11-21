@@ -17,6 +17,18 @@ else()
     target_compile_options(cuecut_warnings INTERFACE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
+# Optional AddressSanitizer + UndefinedBehaviorSanitizer (preset: debug-asan).
+# Applies to CueCut targets only; vcpkg dependencies stay uninstrumented.
+option(CUECUT_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+if(CUECUT_SANITIZE)
+    if(MSVC)
+        message(FATAL_ERROR "CUECUT_SANITIZE supports GCC and Clang only")
+    endif()
+    set(_cuecut_san -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    add_compile_options(${_cuecut_san})
+    add_link_options(${_cuecut_san})
+endif()
+
 # Third-party dependencies come from vcpkg (see vcpkg.json; the toolchain file
 # is set by CMakePresets.json). Versions are pinned there, not here.
 find_package(nlohmann_json CONFIG REQUIRED)
