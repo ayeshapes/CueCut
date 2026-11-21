@@ -1,5 +1,16 @@
-# cuecut_tests: GoogleTest suites for the libraries.
-add_executable(cuecut_tests src/placeholder_test.cpp)
+# cuecut_tests: GoogleTest suites for the libraries. Naming: docs/specs/testing.md
+include(GoogleTest)
+
+add_executable(cuecut_tests
+    engine/library_name_test.cpp
+    importer/library_name_test.cpp
+    support/fixtures.cpp
+    support/fixtures_test.cpp)
+target_include_directories(cuecut_tests PRIVATE support)
+target_compile_definitions(cuecut_tests PRIVATE
+    CUECUT_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_link_libraries(cuecut_tests
     PRIVATE cuecut_engine cuecut_importer cuecut_warnings GTest::gtest_main)
-add_test(NAME cuecut_tests COMMAND cuecut_tests)
+
+# One ctest entry per GoogleTest case, discovered after the build.
+gtest_discover_tests(cuecut_tests)

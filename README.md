@@ -71,7 +71,7 @@ The engine links only nlohmann/json.
 ctest --preset debug
 ```
 
-Tests use GoogleTest and live in `tests/`.
+Tests use GoogleTest and live in `tests/`. Naming convention and fixtures: `docs/specs/testing.md`.
 
 ## Repository layout
 
