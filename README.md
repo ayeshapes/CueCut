@@ -1,5 +1,7 @@
 # CueCut
 
+[![CI](https://github.com/OWNER/cuecut/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/cuecut/actions/workflows/ci.yml)
+
 CueCut is a production scheduling and optimization platform for film and TV.
 It builds shooting schedules from scenes, actors, locations, holds and company
 moves, and keeps every hard constraint intact.

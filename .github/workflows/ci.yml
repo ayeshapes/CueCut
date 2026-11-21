@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or PR supersedes the older run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build (${{ matrix.preset }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, release]
+    env:
+      VCPKG_DISABLE_METRICS: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read vcpkg baseline from vcpkg.json
+        id: baseline
+        run: echo "sha=$(jq -r '."builtin-baseline"' vcpkg.json)" >> "$GITHUB_OUTPUT"
+
+      # Caches the vcpkg checkout (with its bootstrapped binary) and vcpkg's
+      # binary archives. Any change to vcpkg.json produces a new key.
+      - name: Restore vcpkg cache
+        id: vcpkg-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/vcpkg
+            ~/.cache/vcpkg/archives
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
+
+      - name: Install vcpkg at the pinned baseline
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git "$HOME/vcpkg"
+          git -C "$HOME/vcpkg" checkout "${{ steps.baseline.outputs.sha }}"
+          "$HOME/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+
+      - name: Point VCPKG_ROOT at the checkout
+        run: echo "VCPKG_ROOT=$HOME/vcpkg" >> "$GITHUB_ENV"
+
+      # -Werror=dev turns CMake's own warnings into errors; compiler warnings
+      # are already errors through the cuecut_warnings target.
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -Werror=dev
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      # --no-tests=error: a run that discovers zero tests is a failure, not a pass.
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }} --no-tests=error
