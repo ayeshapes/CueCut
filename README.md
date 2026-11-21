@@ -85,6 +85,11 @@ sanitizer build, a format check, and clang-tidy on changed files.
 
 Tests use GoogleTest and live in `tests/`. Naming convention and fixtures: `docs/specs/testing.md`.
 
+## Contributing
+
+See `CONTRIBUTING.md` for branch naming, commit format, review expectations and the
+definition of done. Pull requests use `.github/pull_request_template.md`.
+
 ## Repository layout
 
 | Path | Owner |
