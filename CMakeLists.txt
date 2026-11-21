@@ -17,26 +17,10 @@ else()
     target_compile_options(cuecut_warnings INTERFACE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
-# Third-party dependencies (pinned; headers are SYSTEM includes).
-include(FetchContent)
-
-set(JSON_BuildTests OFF CACHE INTERNAL "")
-set(JSON_Install OFF CACHE INTERNAL "")
-FetchContent_Declare(nlohmann_json
-    GIT_REPOSITORY https://github.com/nlohmann/json.git
-    GIT_TAG        v3.12.0
-    GIT_SHALLOW    TRUE
-    SYSTEM)
-
-set(INSTALL_GTEST OFF CACHE INTERNAL "")
-set(gtest_force_shared_crt ON CACHE INTERNAL "")
-FetchContent_Declare(googletest
-    GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG        v1.15.2
-    GIT_SHALLOW    TRUE
-    SYSTEM)
-
-FetchContent_MakeAvailable(nlohmann_json googletest)
+# Third-party dependencies come from vcpkg (see vcpkg.json; the toolchain file
+# is set by CMakePresets.json). Versions are pinned there, not here.
+find_package(nlohmann_json CONFIG REQUIRED)
+find_package(GTest CONFIG REQUIRED)
 
 enable_testing()
 

@@ -39,13 +39,26 @@ PostgreSQL
 
 ## Build
 
-Requires CMake 3.25+, a C++20 compiler, and network access on first configure
-(nlohmann/json and GoogleTest are fetched at pinned versions).
+Prerequisites: git, CMake 3.25+, a C++20 compiler, and
+[vcpkg](https://github.com/microsoft/vcpkg). One-time vcpkg setup:
+
+```
+git clone https://github.com/microsoft/vcpkg.git ~/vcpkg
+~/vcpkg/bootstrap-vcpkg.sh          # Windows: bootstrap-vcpkg.bat
+export VCPKG_ROOT=~/vcpkg           # Windows: set the VCPKG_ROOT environment variable
+```
+
+Then one command configures the project and fetches and builds every dependency:
 
 ```
 cmake --preset debug      # or: release
 cmake --build --preset debug
 ```
+
+Dependencies are declared in `vcpkg.json` and pinned to exact versions
+(`builtin-baseline` plus `overrides`): GoogleTest 1.18.0, Google Benchmark
+1.10.0, nlohmann/json 3.12.0, spdlog 1.17.0. To change a version, edit
+`overrides` in `vcpkg.json`; never use a floating version.
 
 Targets: `cuecut_engine` (static lib), `cuecut_importer` (lib), `cuecut_api`
 (exe), `cuecut_cli` (exe), `cuecut_tests` (test exe). Link direction is
