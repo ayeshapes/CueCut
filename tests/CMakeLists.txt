@@ -19,3 +19,14 @@ target_link_libraries(cuecut_tests
 
 # One ctest entry per GoogleTest case, discovered after the build.
 gtest_discover_tests(cuecut_tests)
+
+# Benchmarks: built, never run by ctest.
+add_subdirectory(bench)
+
+# Unit tests for the Python tools (not benchmarks).
+if(Python3_Interpreter_FOUND)
+    add_test(NAME BenchJsonToCsv.PythonUnitTests
+        COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/test_bench_json_to_csv.py")
+    set_tests_properties(BenchJsonToCsv.PythonUnitTests PROPERTIES
+        ENVIRONMENT "PYTHONPATH=${PROJECT_SOURCE_DIR}/tools")
+endif()

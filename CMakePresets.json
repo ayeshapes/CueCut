@@ -50,6 +50,14 @@
     {
       "name": "debug-asan",
       "configurePreset": "debug-asan"
+    },
+    {
+      "name": "bench",
+      "displayName": "Run benchmarks (release): JSON and CSV in build/release/bench",
+      "configurePreset": "release",
+      "targets": [
+        "cuecut_bench_run"
+      ]
     }
   ],
   "testPresets": [

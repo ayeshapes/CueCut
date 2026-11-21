@@ -19,4 +19,5 @@ Specifications live in `docs/specs`.
 | Spec | Subject |
 |------|---------|
 | [testing.md](specs/testing.md) | Test naming convention, fixtures, how to run tests |
+| [benchmarks.md](specs/benchmarks.md) | Running Google Benchmark, JSON and CSV output, writing benchmarks |
 | [errors.md](specs/errors.md) | Status and Result, stable error codes, no exceptions across the engine boundary, logging |

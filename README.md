@@ -29,6 +29,7 @@ PostgreSQL
 - **importer/**: reads external production data into engine domain types.
 - **cli/**: command-line front end to the engine.
 - **tests/**: GoogleTest suites.
+- **tools/**: small developer scripts (for example benchmark JSON to CSV).
 - **docs/**: specifications (`docs/specs`) and architecture decision records (`docs/adr`).
 
 ### Non-negotiable rules
@@ -73,6 +74,12 @@ The engine links only nlohmann/json.
 ctest --preset debug
 ```
 
+Benchmarks (never run by ctest; see `docs/specs/benchmarks.md`):
+
+```
+cmake --preset release && cmake --build --preset bench   # JSON and CSV in build/release/bench
+```
+
 Memory and undefined-behaviour checks (AddressSanitizer + UBSan):
 
 ```
@@ -94,5 +101,5 @@ definition of done. Pull requests use `.github/pull_request_template.md`.
 
 | Path | Owner |
 |------|-------|
-| engine/, cli/, tests/ | Dev A |
+| engine/, cli/, tests/, tools/ | Dev A |
 | api/, importer/, web/ | Dev B |

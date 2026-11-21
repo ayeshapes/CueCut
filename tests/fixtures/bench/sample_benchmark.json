@@ -1,0 +1,62 @@
+{
+  "context": {
+    "date": "2026-11-22T10:00:00+00:00",
+    "host_name": "ci-host",
+    "num_cpus": 4,
+    "library_build_type": "release"
+  },
+  "benchmarks": [
+    {
+      "name": "BM_SceneEndMinute",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "BM_SceneEndMinute",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 1000000,
+      "real_time": 12.5,
+      "cpu_time": 12.25,
+      "time_unit": "ns"
+    },
+    {
+      "name": "BM_SlowThing/64",
+      "family_index": 1,
+      "per_family_instance_index": 0,
+      "run_name": "BM_SlowThing/64",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 100,
+      "real_time": 2.5,
+      "cpu_time": 2.0,
+      "time_unit": "ms"
+    },
+    {
+      "name": "BM_SlowThing/64_mean",
+      "family_index": 1,
+      "per_family_instance_index": 0,
+      "run_name": "BM_SlowThing/64",
+      "run_type": "aggregate",
+      "aggregate_name": "mean",
+      "iterations": 3,
+      "real_time": 3.0,
+      "cpu_time": 1.5,
+      "time_unit": "us"
+    },
+    {
+      "name": "BM_Broken",
+      "family_index": 2,
+      "run_name": "BM_Broken",
+      "run_type": "iteration",
+      "iterations": 0,
+      "error_occurred": true,
+      "error_message": "boom",
+      "real_time": 0.0,
+      "cpu_time": 0.0,
+      "time_unit": "ns"
+    }
+  ]
+}
