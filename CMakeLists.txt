@@ -33,6 +33,7 @@ endif()
 # is set by CMakePresets.json). Versions are pinned there, not here.
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(GTest CONFIG REQUIRED)
+find_package(spdlog CONFIG REQUIRED)
 
 enable_testing()
 
@@ -42,3 +43,13 @@ add_subdirectory(importer)
 add_subdirectory(api)
 add_subdirectory(cli)
 add_subdirectory(tests)
+
+# Guard (ADR 0001): the engine may link only nlohmann_json, plus the warnings
+# flags target. Anything else, spdlog included, fails the configure step.
+get_target_property(_engine_links cuecut_engine LINK_LIBRARIES)
+get_target_property(_engine_iface cuecut_engine INTERFACE_LINK_LIBRARIES)
+foreach(_lib IN LISTS _engine_links _engine_iface)
+    if(NOT _lib MATCHES "^(-NOTFOUND|.*-NOTFOUND|nlohmann_json::nlohmann_json|cuecut_warnings|\\$<LINK_ONLY:cuecut_warnings>)$")
+        message(FATAL_ERROR "cuecut_engine must link only nlohmann_json, but links '${_lib}'")
+    endif()
+endforeach()

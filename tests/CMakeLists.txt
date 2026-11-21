@@ -3,6 +3,11 @@ include(GoogleTest)
 
 add_executable(cuecut_tests
     engine/library_name_test.cpp
+    engine/logger_test.cpp
+    engine/result_test.cpp
+    engine/scene_end_test.cpp
+    engine/status_test.cpp
+    logging/spdlog_logger_test.cpp
     importer/library_name_test.cpp
     support/fixtures.cpp
     support/fixtures_test.cpp)
@@ -10,7 +15,7 @@ target_include_directories(cuecut_tests PRIVATE support)
 target_compile_definitions(cuecut_tests PRIVATE
     CUECUT_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_link_libraries(cuecut_tests
-    PRIVATE cuecut_engine cuecut_importer cuecut_warnings GTest::gtest_main)
+    PRIVATE cuecut_engine cuecut_importer cuecut_logging cuecut_warnings GTest::gtest_main)
 
 # One ctest entry per GoogleTest case, discovered after the build.
 gtest_discover_tests(cuecut_tests)

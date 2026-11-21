@@ -2,6 +2,6 @@
 
 namespace cuecut::engine {
 
-std::string_view library_name() { return "cuecut_engine"; }
+std::string_view library_name() noexcept { return "cuecut_engine"; }
 
 }  // namespace cuecut::engine

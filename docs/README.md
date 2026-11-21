@@ -19,3 +19,4 @@ Specifications live in `docs/specs`.
 | Spec | Subject |
 |------|---------|
 | [testing.md](specs/testing.md) | Test naming convention, fixtures, how to run tests |
+| [errors.md](specs/errors.md) | Status and Result, stable error codes, no exceptions across the engine boundary, logging |
