@@ -1,0 +1,7 @@
+# Placeholder handles: replace with real GitHub users or teams.
+/engine/    @dev-a
+/cli/       @dev-a
+/tests/     @dev-a
+/api/       @dev-b
+/importer/  @dev-b
+/web/       @dev-b
