@@ -39,13 +39,26 @@ PostgreSQL
 
 ## Build
 
-Not available yet: no build files exist at this stage (ticket M0-01).
-CMake build instructions will be added with the first build ticket.
+Requires CMake 3.25+, a C++20 compiler, and network access on first configure
+(nlohmann/json and GoogleTest are fetched at pinned versions).
+
+```
+cmake --preset debug      # or: release
+cmake --build --preset debug
+```
+
+Targets: `cuecut_engine` (static lib), `cuecut_importer` (lib), `cuecut_api`
+(exe), `cuecut_cli` (exe), `cuecut_tests` (test exe). Link direction is
+enforced by the targets: cli/api/importer/tests -> engine, never the reverse.
+The engine links only nlohmann/json.
 
 ## Test
 
-Not available yet. Tests will use GoogleTest and live in `tests/`; the command
-will be documented here once the build exists.
+```
+ctest --preset debug
+```
+
+Tests use GoogleTest and live in `tests/`.
 
 ## Repository layout
 
