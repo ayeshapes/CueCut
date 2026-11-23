@@ -30,5 +30,5 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME BenchJsonToCsv.PythonUnitTests
         COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/test_bench_json_to_csv.py")
     set_tests_properties(BenchJsonToCsv.PythonUnitTests PROPERTIES
-        ENVIRONMENT "PYTHONPATH=${PROJECT_SOURCE_DIR}/tools")
+        ENVIRONMENT "PYTHONPATH=${PROJECT_SOURCE_DIR}/tools;PYTHONDONTWRITEBYTECODE=1")
 endif()
