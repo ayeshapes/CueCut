@@ -1,4 +1,4 @@
-# Domain model: scenes, actors and locations
+# Domain model: scenes, actors, locations, crew and equipment
 
 Types live in `engine/include/cuecut/engine/`. All days are project-relative
 `DayIdx` values (day 0 is the project start, ADR 0002); all other references are
@@ -169,3 +169,19 @@ Queries (`is_available`, `is_permitted`, `setup_minutes`):
    real sets; the importer or calendar supplies real numbers.
 5. Day ranges reuse `normalize_day_intervals`; the new `contains_day` does the
    binary search for availability and permitted dates.
+
+## Crew and Equipment (`crew.hpp`, `equipment.hpp`)
+
+**Stubs.** Release 2 backlog: the MVP scheduler ignores both. They hold and
+validate data only; each header carries a comment saying so. There is no
+`is_available()`, no capacity accounting and no constraint logic: what an empty
+availability means, and how equipment capacity is consumed, are Release 2
+decisions.
+
+| Type | Fields | `create()` rejects |
+|------|--------|--------------------|
+| `Crew` | `external_id`, `availability` (normalized), `rate_card_ref` | empty id; invalid availability range |
+| `Equipment` | the same, plus `capacity` (default 1) | empty id; invalid availability range; `capacity < 1` |
+
+Both normalize availability with `normalize_day_intervals`, like `Actor` and
+`Location`. The error context names the type and id (`crew C-1: start=8, end=2`).

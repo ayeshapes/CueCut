@@ -2,8 +2,10 @@
 # (enforced by a guard in the top-level CMakeLists.txt).
 add_library(cuecut_engine STATIC
     src/actor.cpp
+    src/crew.cpp
     src/day_interval.cpp
     src/engine.cpp
+    src/equipment.cpp
     src/id_table.cpp
     src/location.cpp
     src/logger.cpp
