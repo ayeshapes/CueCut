@@ -1,4 +1,4 @@
-# Domain model: scenes and actors
+# Domain model: scenes, actors and locations
 
 Types live in `engine/include/cuecut/engine/`. All days are project-relative
 `DayIdx` values (day 0 is the project start, ADR 0002); all other references are
@@ -92,3 +92,80 @@ Built with `Actor::create(Actor::Spec)`, which validates and normalizes, so an
 4. **Invalid days** (negative or default `DayIdx`) are never available, never
    within contract, and have no next available day.
 5. A contract that stops before it starts is rejected by `create`.
+
+## Time-of-day windows (`minute_window.hpp`)
+
+A `MinuteWindow` is a span of minutes within **one day**, half-open like
+`DayInterval`: `{start, end}` covers `start` up to but not including `end`.
+09:00 to 17:30 is `{540, 1050}`; a window that runs to midnight ends at 1440
+(`{1320, 1440}` is 22:00 to midnight). Valid means `0 <= start <= end <= 1440`.
+
+`normalize_minute_windows` gives the canonical form with the same rules as
+`normalize_day_intervals` (empty dropped, sorted, overlapping **and touching**
+windows merged). Both functions share one sort-and-merge step
+(`range_merge.hpp`), so the merge rule exists in exactly one place.
+
+> TODO(M1-02): `MinuteWindow` is a stand-in, like `DayInterval`, until the time
+> model arrives. The half-open convention stays.
+
+### Decision: a window that crosses midnight is rejected, not split
+
+A window with `end < start` (22:00 to 02:00 written as `{1320, 120}`) is
+**rejected** with `InvalidArgument`; the message says the window cannot cross
+midnight and to split it into one window per day. It is not split automatically.
+
+Why reject:
+
+- A split needs a second window on the *next* day, and the engine cannot know
+  that day is permitted or worked. Splitting silently would invent a permit or a
+  shift the data never stated (errors.md rule 4: failures are never silent).
+- It keeps every window attached to exactly one day, so lookups stay a single
+  comparison on a day index and a minute range.
+- An end of `0` is also rejected (it is before the start); write `1440` to mean
+  "until midnight".
+
+A caller who really means an overnight permit states both halves: `{1320, 1440}`
+and `{0, 120}`. These are two windows on the same day, not one overnight shoot:
+`is_permitted(day, {1380, 1500})` is false (the window itself is invalid).
+Night shoots that span two day indices are a later ticket.
+
+## Location (`location.hpp`)
+
+Built with `Location::create(Location::Spec)`, which validates and normalizes.
+
+| Field | Meaning |
+|-------|---------|
+| `external_id` | not empty |
+| `name`, `address` | free text, may be empty |
+| `availability` | day ranges, **always normalized**; **empty means never available** |
+| `permit` | `permitted_dates` (day ranges) and `time_windows` (minute windows), both normalized; **empty means no restriction** |
+| `setup_minutes` | optional, `0..1440`; unset means `Location::kDefaultSetupMinutes` (0) |
+| `daylight` | optional `DaylightWindow`, the same type and `0..1440` rule as `Scene` |
+| `rate_card_ref` | resolved later by the cost model; empty = unresolved |
+
+Queries (`is_available`, `is_permitted`, `setup_minutes`):
+
+- `is_available(day)`: the day is in the availability. Invalid day: false.
+- `is_permitted(day, window)`: the day is permitted **and** the window lies
+  entirely inside **one** permit time window. Adjacent permit windows are merged
+  first, so `08:00-12:00` plus `12:00-17:00` permits `10:00-15:00`; a shoot that
+  spans a real gap between two windows is not permitted. False for an invalid
+  day, an invalid window (outside the day or crossing midnight) and an empty
+  window (nothing is being shot). Says nothing about availability.
+- `setup_minutes()`: the stated value, or the default. `stated_setup_minutes()`
+  returns the optional itself, so a caller can use its own fallback (for example
+  the calendar's `buffers().setup_minutes`) and tell "stated 0" from "not stated".
+
+### Choices to know about
+
+1. **Availability and permit have opposite empty rules, on purpose.** Availability
+   is stated, not assumed (an empty list means never), as for `Actor`. A permit is
+   a restriction (an empty list means unrestricted), as for a scene's
+   `DateRestrictions`. A location with no permit paperwork is not blocked.
+2. **Availability and permit are separate questions.** Callers combine them.
+3. **Midnight-crossing permit windows are rejected** (see above). The error names
+   the window: context `location L-1: time_windows[1]: start=1320, end=120`.
+4. **Default setup time is 0 minutes.** It is a named constant, not a guess about
+   real sets; the importer or calendar supplies real numbers.
+5. Day ranges reuse `normalize_day_intervals`; the new `contains_day` does the
+   binary search for availability and permitted dates.

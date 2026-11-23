@@ -5,7 +5,9 @@ add_library(cuecut_engine STATIC
     src/day_interval.cpp
     src/engine.cpp
     src/id_table.cpp
+    src/location.cpp
     src/logger.cpp
+    src/minute_window.cpp
     src/page_count.cpp
     src/scene.cpp
     src/scene_end.cpp

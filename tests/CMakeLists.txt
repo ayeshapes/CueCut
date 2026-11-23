@@ -7,7 +7,9 @@ add_executable(cuecut_tests
     engine/id_map_test.cpp
     engine/ids_test.cpp
     engine/library_name_test.cpp
+    engine/location_test.cpp
     engine/logger_test.cpp
+    engine/minute_window_test.cpp
     engine/page_count_test.cpp
     engine/result_test.cpp
     engine/scene_end_test.cpp

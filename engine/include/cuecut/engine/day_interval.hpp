@@ -34,4 +34,9 @@ struct DayInterval {
 [[nodiscard]] Result<std::vector<DayInterval>> normalize_day_intervals(
     const std::vector<DayInterval>& intervals) noexcept;
 
+// True when `day` lies in one of `normalized` (the output of
+// normalize_day_intervals: sorted, merged, non-overlapping). Binary search.
+// An invalid day is in no range.
+[[nodiscard]] bool contains_day(const std::vector<DayInterval>& normalized, DayIdx day) noexcept;
+
 }  // namespace cuecut::engine

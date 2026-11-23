@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <string>
 
+#include "cuecut/engine/range_merge.hpp"
+
 namespace cuecut::engine {
 
 Result<std::vector<DayInterval>> normalize_day_intervals(
     const std::vector<DayInterval>& intervals) noexcept {
-    std::vector<DayInterval> non_empty;
-    non_empty.reserve(intervals.size());
     for (const DayInterval& interval : intervals) {
         if (!interval.valid()) {
             return Status::error(StatusCode::InvalidArgument,
@@ -16,24 +16,20 @@ Result<std::vector<DayInterval>> normalize_day_intervals(
                                  "start=" + std::to_string(interval.start.value()) +
                                      ", end=" + std::to_string(interval.end.value()));
         }
-        if (!interval.empty()) {
-            non_empty.push_back(interval);
-        }
     }
+    return detail::sort_and_merge(intervals);
+}
 
-    std::sort(non_empty.begin(), non_empty.end(),
-              [](const DayInterval& a, const DayInterval& b) { return a.start < b.start; });
-
-    std::vector<DayInterval> merged;
-    merged.reserve(non_empty.size());
-    for (const DayInterval& interval : non_empty) {
-        if (!merged.empty() && interval.start <= merged.back().end) {
-            merged.back().end = std::max(merged.back().end, interval.end);
-        } else {
-            merged.push_back(interval);
-        }
+bool contains_day(const std::vector<DayInterval>& normalized, DayIdx day) noexcept {
+    if (!day.valid()) {
+        return false;
     }
-    return merged;
+    // Ranges are sorted and disjoint, so their ends are sorted too: the only
+    // candidate is the first range that ends after `day`.
+    const auto range = std::lower_bound(
+        normalized.begin(), normalized.end(), day,
+        [](const DayInterval& interval, DayIdx target) { return interval.end <= target; });
+    return range != normalized.end() && range->contains(day);
 }
 
 }  // namespace cuecut::engine

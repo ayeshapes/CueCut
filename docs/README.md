@@ -20,5 +20,5 @@ Specifications live in `docs/specs`.
 |------|---------|
 | [testing.md](specs/testing.md) | Test naming convention, fixtures, how to run tests |
 | [benchmarks.md](specs/benchmarks.md) | Running Google Benchmark, JSON and CSV output, writing benchmarks |
-| [domain-model.md](specs/domain-model.md) | Scene and Actor models, day ranges, page eighths, availability and contract rules |
+| [domain-model.md](specs/domain-model.md) | Scene, Actor and Location models, day ranges, time-of-day windows, page eighths, availability, contract and permit rules |
 | [errors.md](specs/errors.md) | Status and Result, stable error codes, no exceptions across the engine boundary, logging |

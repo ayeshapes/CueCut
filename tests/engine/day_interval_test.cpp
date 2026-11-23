@@ -95,3 +95,21 @@ TEST(NormalizeDayIntervals, RejectsAReversedRange) {
 TEST(NormalizeDayIntervals, RejectsANegativeStart) {
     EXPECT_EQ(normalize_day_intervals({days(-2, 3)}).status().code(), StatusCode::InvalidArgument);
 }
+
+TEST(ContainsDay, FindsDaysInsideRangesAndNotTheirEnds) {
+    const std::vector<DayInterval> ranges{days(1, 4), days(6, 7), days(10, 20)};
+    EXPECT_FALSE(cuecut::engine::contains_day(ranges, DayIdx{0}));
+    EXPECT_TRUE(cuecut::engine::contains_day(ranges, DayIdx{1}));
+    EXPECT_TRUE(cuecut::engine::contains_day(ranges, DayIdx{3}));
+    EXPECT_FALSE(cuecut::engine::contains_day(ranges, DayIdx{4}));
+    EXPECT_TRUE(cuecut::engine::contains_day(ranges, DayIdx{6}));
+    EXPECT_FALSE(cuecut::engine::contains_day(ranges, DayIdx{7}));
+    EXPECT_TRUE(cuecut::engine::contains_day(ranges, DayIdx{19}));
+    EXPECT_FALSE(cuecut::engine::contains_day(ranges, DayIdx{20}));
+}
+
+TEST(ContainsDay, IsFalseForNoRangesAndForAnInvalidDay) {
+    EXPECT_FALSE(cuecut::engine::contains_day({}, DayIdx{0}));
+    EXPECT_FALSE(cuecut::engine::contains_day({days(0, 10)}, DayIdx{}));
+    EXPECT_FALSE(cuecut::engine::contains_day({days(0, 10)}, DayIdx{-1}));
+}
