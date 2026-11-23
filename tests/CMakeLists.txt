@@ -2,6 +2,7 @@
 include(GoogleTest)
 
 add_executable(cuecut_tests
+    engine/actor_test.cpp
     engine/day_interval_test.cpp
     engine/id_map_test.cpp
     engine/ids_test.cpp

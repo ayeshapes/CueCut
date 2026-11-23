@@ -1,4 +1,4 @@
-# Domain model: scenes
+# Domain model: scenes and actors
 
 Types live in `engine/include/cuecut/engine/`. All days are project-relative
 `DayIdx` values (day 0 is the project start, ADR 0002); all other references are
@@ -62,3 +62,33 @@ ticket; this type only carries the rule.
 Stored as integer eighths. `format_page_eighths` and `parse_page_eighths` are
 exact inverses for every `n >= 0`. Forms: `2`, `3/8`, `1 3/8`. Fractions are
 always in eighths and never reduced: 4 eighths is `4/8`, not `1/2`.
+
+## Actor (`actor.hpp`)
+
+Built with `Actor::create(Actor::Spec)`, which validates and normalizes, so an
+`Actor` always satisfies its invariants.
+
+| Field | Meaning |
+|-------|---------|
+| `external_id` | not empty |
+| `availability` | day ranges, **always normalized** (sorted, merged, non-overlapping) |
+| `contract_start`, `contract_stop` | optional days, **both inclusive** |
+| `rate_card_ref` | reference resolved later by the cost model; empty = unresolved |
+| `drop_and_pickup` | `allowed` flag plus `pickup_fee_ref` (empty = no fee) |
+
+### Choices to know about
+
+1. **Empty availability means never available.** Availability must be stated,
+   not assumed: an actor with no ranges can work on no day. This is the opposite
+   of a scene's empty `permitted` list (which means "any day"), on purpose: a
+   missing availability record must not silently make an actor free every day.
+2. **Contract days are inclusive.** The stop day is the last contracted day.
+   With no start the contract is open to the past, with no stop open to the
+   future, with neither there is no contract limit (always within contract).
+3. **Availability and contract are separate questions.** `is_available`,
+   `is_within_contract` and `next_available_day` each answer one; callers combine
+   them. `next_available_day(day)` returns `day` itself if available, the start of
+   the next range otherwise, or nothing.
+4. **Invalid days** (negative or default `DayIdx`) are never available, never
+   within contract, and have no next available day.
+5. A contract that stops before it starts is rejected by `create`.

@@ -1,6 +1,7 @@
 # cuecut_engine: pure scheduling library. May link nlohmann/json and nothing else
 # (enforced by a guard in the top-level CMakeLists.txt).
 add_library(cuecut_engine STATIC
+    src/actor.cpp
     src/day_interval.cpp
     src/engine.cpp
     src/id_table.cpp
