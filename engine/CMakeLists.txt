@@ -11,6 +11,7 @@ add_library(cuecut_engine STATIC
     src/logger.cpp
     src/minute_window.cpp
     src/page_count.cpp
+    src/production_calendar.cpp
     src/scene.cpp
     src/scene_end.cpp
     src/status.cpp)

@@ -13,6 +13,7 @@ add_executable(cuecut_tests
     engine/logger_test.cpp
     engine/minute_window_test.cpp
     engine/page_count_test.cpp
+    engine/production_calendar_test.cpp
     engine/result_test.cpp
     engine/scene_end_test.cpp
     engine/scene_test.cpp

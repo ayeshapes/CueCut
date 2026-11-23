@@ -1,4 +1,4 @@
-# Domain model: scenes, actors, locations, crew and equipment
+# Domain model: scenes, actors, locations, crew, equipment and the production calendar
 
 Types live in `engine/include/cuecut/engine/`. All days are project-relative
 `DayIdx` values (day 0 is the project start, ADR 0002); all other references are
@@ -185,3 +185,81 @@ decisions.
 
 Both normalize availability with `normalize_day_intervals`, like `Actor` and
 `Location`. The error context names the type and id (`crew C-1: start=8, end=2`).
+
+## ProductionCalendar (`production_calendar.hpp`)
+
+When the company works. Built with `ProductionCalendar::create(Spec)`.
+
+| Field | Meaning |
+|-------|---------|
+| `day_zero_weekday` | weekday of day 0 (see choices) |
+| `weekly_hours` | one `{weekday, hours}` per working weekday; a weekday not listed is off |
+| `non_working_dates` | day ranges, normalized |
+| `exceptional_working_days` | `{day, hours}`: worked although the weekday is off, or on different hours |
+| `meal_breaks` | `{earliest_start, latest_start, length_minutes}` |
+| `max_daily_working_minutes` | optional cap on net minutes in a day, `1..1440` |
+| `overtime_limit_minutes` | minutes allowed past a day's regular end, `0..1440` |
+| `min_turnaround_minutes` | minimum rest between two working days, `0..1440` |
+| `buffers` | `setup_minutes` (assumed for a location that states none) and `transition_minutes`, each `0..1440` |
+
+Queries: `is_working_day(day)`, `day_capacity_minutes(day)`,
+`windows_for_day(day)`, `list_working_days(from, to)`, plus `weekday_of(day)` and
+`meal_minutes_for_day(day)`. Invalid days are never working days (capacity 0, no
+windows).
+
+### Which days work
+
+A day works when it is **not** in `non_working_dates` **and** (it is an
+exceptional working day **or** its weekday has hours). An exceptional day
+overrides its weekday's hours. A day that is both non-working and exceptional is
+a contradiction and is **rejected** by `create`, not resolved by a hidden
+precedence rule.
+
+### Capacity and meals
+
+`day_capacity_minutes` = the day's hours, minus the meal breaks taken that day,
+capped by `max_daily_working_minutes` when set. Overtime is not included.
+
+A meal is **taken** on a day when it fits: some start in its start window that is
+no earlier than the day's start and the previous meal's end, with the meal ending
+by the day's end. Meals are tried in canonical order (earliest start, latest
+start, length) and placed as early as possible; one that cannot be placed is
+skipped (a 4-hour morning has no lunch). So meals never overlap and capacity is
+never negative.
+
+### Choices to know about
+
+1. **The weekday of day 0 is input.** The engine knows no dates (ADR 0002), yet
+   weekdays need an anchor. The boundary derives `day_zero_weekday` from the
+   project start date (`CalendarMapping`).
+2. **`windows_for_day` returns the day's hours as one window; meals are not cut
+   out.** Where a meal falls inside its start window is the scheduler's choice, so
+   the calendar only knows how much time it removes. The return type is a vector
+   so a later ticket can split a day without changing the signature.
+3. **`list_working_days(from, to)` is half-open**, `[from, to)`, like `DayInterval`.
+   `from == to` is empty; a reversed or invalid range is `InvalidArgument`.
+4. **No window crosses midnight.** Hours with end before start are rejected (the
+   message says so), as are empty hours and times outside `0..1440`. Night shoots
+   are out of scope for the MVP.
+5. **Carried data.** `overtime_limit_minutes`, `min_turnaround_minutes` and
+   `buffers` are validated and stored for the scheduler and validator in later
+   tickets; no calendar query uses them. `max_daily_working_minutes` does limit
+   `day_capacity_minutes`.
+6. **An empty configuration is valid** (no working days), because exceptional days
+   alone can define a calendar.
+
+### Example (used by the tests)
+
+Day 0 is a Monday. Mon and Tue 07:00-17:00, Wed off, Thu 08:00-16:00, a short
+Fri 08:00-13:00, plus an exceptional first Saturday 09:00-15:00.
+
+| Day | Weekday | Works | Capacity |
+|----:|---------|:-----:|---------:|
+| 0 | Mon | yes | 600 |
+| 1 | Tue | yes | 600 |
+| 2 | Wed | no | 0 |
+| 3 | Thu | yes | 480 |
+| 4 | Fri | yes | 300 |
+| 5 | Sat | yes (exception) | 360 |
+| 6 | Sun | no | 0 |
+| 12 | Sat | no | 0 |
