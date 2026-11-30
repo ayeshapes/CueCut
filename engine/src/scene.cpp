@@ -8,8 +8,6 @@ namespace cuecut::engine {
 
 namespace {
 
-constexpr std::int32_t kMinutesPerDay = 1440;
-
 Status invalid_scene(const Scene& scene, std::string message, const std::string& detail) {
     std::string context = "scene ";
     context += scene.external_id.empty() ? "<no id>" : scene.external_id;
@@ -109,14 +107,15 @@ Status check_duration(const Scene& scene) {
     return Status{};
 }
 
-Status check_date_ranges(const Scene& scene, const std::vector<DayInterval>& ranges,
+Status check_date_ranges(const Scene& scene, const std::vector<DayRange>& ranges,
                          const std::string& label) {
     for (std::size_t i = 0; i < ranges.size(); ++i) {
-        if (!ranges[i].valid() || ranges[i].empty()) {
-            return invalid_scene(
-                scene, label + " date range must be a non-empty range of valid days",
-                label + "[" + std::to_string(i) + "]={" + std::to_string(ranges[i].start.value()) +
-                    ", " + std::to_string(ranges[i].end.value()) + "}");
+        if (ranges[i].empty()) {
+            return invalid_scene(scene,
+                                 label + " date range must be a non-empty range of valid days",
+                                 label + "[" + std::to_string(i) + "]={" +
+                                     std::to_string(ranges[i].start().value()) + ", " +
+                                     std::to_string(ranges[i].end().value()) + "}");
         }
     }
     return Status{};
@@ -176,7 +175,7 @@ Status check_dependencies(const Scene& scene) {
 }  // namespace
 
 bool DateRestrictions::allows(DayIdx day) const noexcept {
-    const auto contains_day = [day](const DayInterval& range) { return range.contains(day); };
+    const auto contains_day = [day](const DayRange& range) { return range.contains(day); };
     if (std::any_of(prohibited.begin(), prohibited.end(), contains_day)) {
         return false;
     }

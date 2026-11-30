@@ -5,10 +5,9 @@
 #include <string_view>
 #include <vector>
 
-#include "cuecut/engine/day_interval.hpp"
 #include "cuecut/engine/ids.hpp"
-#include "cuecut/engine/minute_window.hpp"
 #include "cuecut/engine/result.hpp"
+#include "cuecut/engine/time_model.hpp"
 
 namespace cuecut::engine {
 
@@ -30,14 +29,14 @@ enum class Weekday : std::uint8_t {
 // leaving it out makes it a day off.
 struct WeekdayHours {
     Weekday weekday = Weekday::Monday;
-    MinuteWindow hours;  // non-empty, within one day
+    Interval hours;  // non-empty, within one day
 };
 
 // One specific day that is worked although its weekday is normally off (or
 // worked on different hours from its weekday).
 struct ExceptionalWorkingDay {
     DayIdx day;
-    MinuteWindow hours;  // non-empty, within one day
+    Interval hours;  // non-empty, within one day
 };
 
 // A meal break the crew must take. The break may START at any minute from
@@ -74,8 +73,8 @@ class ProductionCalendar {
 public:
     struct Spec {
         Weekday day_zero_weekday = Weekday::Monday;
-        std::vector<WeekdayHours> weekly_hours;      // at most one entry per weekday
-        std::vector<DayInterval> non_working_dates;  // any order, may overlap; normalized
+        std::vector<WeekdayHours> weekly_hours;   // at most one entry per weekday
+        std::vector<DayRange> non_working_dates;  // any order, may overlap; normalized
         std::vector<ExceptionalWorkingDay> exceptional_working_days;  // one entry per day
         std::vector<MealBreak> meal_breaks;                           // apply on every working day
         // Cap on net working minutes in one day. Unset = no cap.
@@ -102,7 +101,7 @@ public:
         return weekly_hours_;
     }
     // Normalized: sorted, merged, non-overlapping.
-    [[nodiscard]] const std::vector<DayInterval>& non_working_dates() const noexcept {
+    [[nodiscard]] const std::vector<DayRange>& non_working_dates() const noexcept {
         return non_working_dates_;
     }
     // Sorted by day.
@@ -136,7 +135,7 @@ public:
     // meal falls inside its start window is the scheduler's choice; they only
     // reduce day_capacity_minutes. A vector so that a later ticket can split the
     // day without changing this signature.
-    [[nodiscard]] std::vector<MinuteWindow> windows_for_day(DayIdx day) const;
+    [[nodiscard]] std::vector<Interval> windows_for_day(DayIdx day) const;
 
     // Minutes of work available on `day`: the working hours, minus meal breaks,
     // capped by max_daily_working_minutes when set. 0 for a non-working or
@@ -155,7 +154,7 @@ public:
     [[nodiscard]] std::int32_t meal_minutes_for_day(DayIdx day) const noexcept;
 
     // The working days in [from, to), in increasing order. The range is
-    // half-open like DayInterval: `to` is not included. Empty when from == to.
+    // half-open like DayRange: `to` is not included. Empty when from == to.
     // InvalidArgument when `from` or `to` is not a valid day or `to` is before
     // `from`.
     [[nodiscard]] Result<std::vector<DayIdx>> list_working_days(DayIdx from,
@@ -163,16 +162,16 @@ public:
 
 private:
     ProductionCalendar(const Spec& spec, std::vector<WeekdayHours> weekly_hours,
-                       std::vector<DayInterval> non_working_dates,
+                       std::vector<DayRange> non_working_dates,
                        std::vector<ExceptionalWorkingDay> exceptional_working_days,
                        std::vector<MealBreak> meal_breaks);
 
     // The hours of `day` after applying exceptions, or nothing when not worked.
-    [[nodiscard]] std::optional<MinuteWindow> hours_for_day(DayIdx day) const noexcept;
+    [[nodiscard]] std::optional<Interval> hours_for_day(DayIdx day) const noexcept;
 
     Weekday day_zero_weekday_;
     std::vector<WeekdayHours> weekly_hours_;
-    std::vector<DayInterval> non_working_dates_;
+    std::vector<DayRange> non_working_dates_;
     std::vector<ExceptionalWorkingDay> exceptional_working_days_;
     std::vector<MealBreak> meal_breaks_;
     std::optional<std::int32_t> max_daily_working_minutes_;

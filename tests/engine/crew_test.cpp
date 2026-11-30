@@ -7,15 +7,15 @@
 
 using cuecut::engine::Crew;
 using cuecut::engine::DayIdx;
-using cuecut::engine::DayInterval;
+using cuecut::engine::DayRange;
 using cuecut::engine::Result;
 using cuecut::engine::StatusCode;
 
 namespace {
 
-DayInterval days(int start, int end) { return DayInterval{DayIdx{start}, DayIdx{end}}; }
+DayRange days(int start, int end) { return DayRange::create(DayIdx{start}, DayIdx{end}).value(); }
 
-Crew::Spec spec_with(std::vector<DayInterval> availability) {
+Crew::Spec spec_with(std::vector<DayRange> availability) {
     Crew::Spec spec;
     spec.external_id = "C-1";
     spec.availability = std::move(availability);
@@ -30,7 +30,7 @@ TEST(CrewCreate, StoresTheFieldsItWasGiven) {
     const Result<Crew> result = Crew::create(std::move(spec));
     ASSERT_TRUE(result.ok());
     EXPECT_EQ(result.value().external_id(), "C-1");
-    EXPECT_EQ(result.value().availability(), (std::vector<DayInterval>{days(2, 4)}));
+    EXPECT_EQ(result.value().availability(), (std::vector<DayRange>{days(2, 4)}));
     EXPECT_EQ(result.value().rate_card_ref(), "RC-GRIP");
 }
 
@@ -45,7 +45,7 @@ TEST(CrewCreate, NormalizesAvailability) {
     const Result<Crew> result =
         Crew::create(spec_with({days(10, 12), days(1, 4), days(3, 6), days(11, 15)}));
     ASSERT_TRUE(result.ok());
-    EXPECT_EQ(result.value().availability(), (std::vector<DayInterval>{days(1, 6), days(10, 15)}));
+    EXPECT_EQ(result.value().availability(), (std::vector<DayRange>{days(1, 6), days(10, 15)}));
 }
 
 TEST(CrewCreate, RejectsAnEmptyExternalId) {
@@ -55,11 +55,4 @@ TEST(CrewCreate, RejectsAnEmptyExternalId) {
     ASSERT_FALSE(result.ok());
     EXPECT_EQ(result.status().code(), StatusCode::InvalidArgument);
     EXPECT_EQ(result.status().message(), "external id must not be empty");
-}
-
-TEST(CrewCreate, RejectsAnInvalidAvailabilityRange) {
-    const Result<Crew> result = Crew::create(spec_with({days(1, 3), days(8, 2)}));
-    ASSERT_FALSE(result.ok());
-    EXPECT_EQ(result.status().code(), StatusCode::InvalidArgument);
-    EXPECT_EQ(result.status().context().value_or(""), "crew C-1: start=8, end=2");
 }

@@ -1,7 +1,7 @@
 # cuecut_bench: Google Benchmark executable. Built with the project, but NOT
 # registered with ctest: benchmarks never run in the default test run.
 # Run it with: cmake --build --preset bench   (see docs/specs/benchmarks.md)
-add_executable(cuecut_bench placeholder_bench.cpp)
+add_executable(cuecut_bench dynamic_bitset_bench.cpp)
 target_link_libraries(cuecut_bench
     PRIVATE cuecut_engine cuecut_warnings benchmark::benchmark benchmark::benchmark_main)
 

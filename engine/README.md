@@ -13,6 +13,10 @@ Logging goes through the abstract `Logger` in `logger.hpp`, injected by the call
 implementation is a separate target, `cuecut_logging`, in `engine/logging/`; it depends on the
 engine, never the reverse.
 
+**Validator:** `cuecut_validator` in `engine/validator/` is a separate target that judges a schedule
+and shares no code with the search. It links only `cuecut_engine` and a CI grep keeps search headers out
+(`docs/specs/validator.md`, ADR 0008).
+
 **Errors:** `Status` and `Result<T>`; no exceptions across the boundary. See `docs/specs/errors.md`.
 
 **Must not depend on:** api, importer, cli, tests, web, PostgreSQL.

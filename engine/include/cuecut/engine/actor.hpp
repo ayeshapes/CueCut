@@ -4,9 +4,9 @@
 #include <string>
 #include <vector>
 
-#include "cuecut/engine/day_interval.hpp"
 #include "cuecut/engine/ids.hpp"
 #include "cuecut/engine/result.hpp"
+#include "cuecut/engine/time_model.hpp"
 
 namespace cuecut::engine {
 
@@ -33,11 +33,12 @@ class Actor {
 public:
     struct Spec {
         std::string external_id;
-        std::vector<DayInterval> availability;  // any order, may overlap; normalized by create()
+        std::vector<DayRange> availability;  // any order, may overlap; normalized by create()
         std::optional<DayIdx> contract_start;
         std::optional<DayIdx> contract_stop;
         std::string rate_card_ref;  // resolved later by the cost model; empty = unresolved
         DropAndPickupPolicy drop_and_pickup;
+        std::string name;  // display name, free text, may be empty
     };
 
     // InvalidArgument when the id is empty, a contract day is not a valid day,
@@ -45,8 +46,9 @@ public:
     [[nodiscard]] static Result<Actor> create(Spec spec) noexcept;
 
     [[nodiscard]] const std::string& external_id() const noexcept { return external_id_; }
+    [[nodiscard]] const std::string& name() const noexcept { return name_; }
     // Normalized: sorted by start, merged, no empty or overlapping ranges.
-    [[nodiscard]] const std::vector<DayInterval>& availability() const noexcept {
+    [[nodiscard]] const std::vector<DayRange>& availability() const noexcept {
         return availability_;
     }
     [[nodiscard]] const std::optional<DayIdx>& contract_start() const noexcept {
@@ -72,14 +74,15 @@ public:
     [[nodiscard]] std::optional<DayIdx> next_available_day(DayIdx day) const noexcept;
 
 private:
-    Actor(Spec spec, std::vector<DayInterval> availability);
+    Actor(Spec spec, std::vector<DayRange> availability);
 
     std::string external_id_;
-    std::vector<DayInterval> availability_;
+    std::vector<DayRange> availability_;
     std::optional<DayIdx> contract_start_;
     std::optional<DayIdx> contract_stop_;
     std::string rate_card_ref_;
     DropAndPickupPolicy drop_and_pickup_;
+    std::string name_;
 };
 
 }  // namespace cuecut::engine

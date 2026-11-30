@@ -1,0 +1,18 @@
+{
+  "description": "A schedule that breaks nothing: every scene placed once, on days its actors, location and contracts allow, S5 before S6.",
+  "constraint": null,
+  "calculation": [
+    "S1 (LOC1, A_AVAIL) day 0: LOC1 open every day; A_AVAIL available on days 0 and 2. Fine.",
+    "S5 (LOC1, A_FREE) day 0, S6 (LOC1, A_FREE) day 0 after S5: no limits; S6 depends on S5, same day, later slot. Fine.",
+    "S3 (LOC1, A_STOP) day 1: contract stop day 1 is inclusive, so day 1 is the last good day. Fine.",
+    "S4 (LOC1, A_START) day 1: contract start day 1 is inclusive, so day 1 is the first good day. Fine.",
+    "S2 (LOC2, A_FREE) day 2: LOC2 is open on days 0 and 2. Fine.",
+    "All six scenes are placed. Expected: no violations."
+  ],
+  "days": [
+    [ { "scene": "S1", "start": 540, "end": 600 }, { "scene": "S5", "start": 600, "end": 660 }, { "scene": "S6", "start": 660, "end": 720 } ],
+    [ { "scene": "S3", "start": 540, "end": 600 }, { "scene": "S4", "start": 600, "end": 660 } ],
+    [ { "scene": "S2", "start": 540, "end": 600 } ]
+  ],
+  "expected": []
+}

@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-#include "cuecut/engine/day_interval.hpp"
 #include "cuecut/engine/result.hpp"
+#include "cuecut/engine/time_model.hpp"
 
 namespace cuecut::engine {
 
@@ -22,8 +22,8 @@ class Equipment {
 public:
     struct Spec {
         std::string external_id;
-        std::vector<DayInterval> availability;  // any order, may overlap; normalized by create()
-        std::string rate_card_ref;              // resolved later by the cost model; empty = none
+        std::vector<DayRange> availability;  // any order, may overlap; normalized by create()
+        std::string rate_card_ref;           // resolved later by the cost model; empty = none
         // How many units exist (for example 2 identical cameras). At least 1.
         std::int32_t capacity = 1;
     };
@@ -33,17 +33,17 @@ public:
     [[nodiscard]] static Result<Equipment> create(Spec spec) noexcept;
 
     [[nodiscard]] const std::string& external_id() const noexcept { return external_id_; }
-    [[nodiscard]] const std::vector<DayInterval>& availability() const noexcept {
+    [[nodiscard]] const std::vector<DayRange>& availability() const noexcept {
         return availability_;
     }
     [[nodiscard]] const std::string& rate_card_ref() const noexcept { return rate_card_ref_; }
     [[nodiscard]] std::int32_t capacity() const noexcept { return capacity_; }
 
 private:
-    Equipment(Spec spec, std::vector<DayInterval> availability);
+    Equipment(Spec spec, std::vector<DayRange> availability);
 
     std::string external_id_;
-    std::vector<DayInterval> availability_;
+    std::vector<DayRange> availability_;
     std::string rate_card_ref_;
     std::int32_t capacity_;
 };

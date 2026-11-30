@@ -1,0 +1,85 @@
+{
+  "$comment": "TODO(M1-18): hand-written mock data; becomes the engine fixture later. Same as sample-schedule.json except S11 moved from day 2 to day 3, where actor A03 is unavailable: exactly one violation. Not read by the API schema: strip this key before validating.",
+  "job_id": null,
+  "seed": null,
+  "rng_version": null,
+  "day_count": 7,
+  "total_scenes": 12,
+  "hash": "044b71b5465095ee",
+  "cost": {
+    "monetary": {
+      "total": { "amount_minor": 5295000, "currency": "USD" },
+      "components": [
+        { "kind": "CAST_LABOR", "amount": { "amount_minor": 1840000, "currency": "USD" } },
+        { "kind": "CREW_LABOR", "amount": { "amount_minor": 2310000, "currency": "USD" } },
+        { "kind": "LOCATION_FEES", "amount": { "amount_minor": 640000, "currency": "USD" } },
+        { "kind": "EQUIPMENT", "amount": { "amount_minor": 420000, "currency": "USD" } },
+        { "kind": "TRAVEL", "amount": { "amount_minor": 85000, "currency": "USD" } }
+      ]
+    },
+    "penalties": {
+      "total_points": 1800,
+      "components": [
+        { "constraint_tag": "actor-idle", "occurrences": 8, "points": 800 },
+        { "constraint_tag": "company-moves", "occurrences": 5, "points": 1000 }
+      ]
+    }
+  },
+  "violations": [
+    {
+      "constraint_tag": "actor-availability",
+      "scene_id": "S11",
+      "day": 3,
+      "message": "June Okafor (A03) is not available on day 3 (2026-12-10), but scene S11 is scheduled there."
+    }
+  ],
+  "days": [
+    {
+      "day": 0, "date": "2026-12-07",
+      "entries": [
+        { "scene_id": "S04", "location_id": "L01", "actor_ids": ["A01"], "start_minute": 480, "end_minute": 630, "locked": false },
+        { "scene_id": "S05", "location_id": "L01", "actor_ids": ["A01", "A03"], "start_minute": 630, "end_minute": 690, "locked": true },
+        { "scene_id": "S08", "location_id": "L01", "actor_ids": ["A03", "A04"], "start_minute": 690, "end_minute": 870, "locked": false }
+      ]
+    },
+    {
+      "day": 1, "date": "2026-12-08",
+      "entries": [
+        { "scene_id": "S01", "location_id": "L02", "actor_ids": ["A01", "A02"], "start_minute": 480, "end_minute": 570, "locked": false },
+        { "scene_id": "S02", "location_id": "L02", "actor_ids": ["A01", "A02", "A03"], "start_minute": 570, "end_minute": 690, "locked": false },
+        { "scene_id": "S09", "location_id": "L02", "actor_ids": ["A03", "A04"], "start_minute": 690, "end_minute": 780, "locked": false }
+      ]
+    },
+    {
+      "day": 2, "date": "2026-12-09",
+      "entries": [
+        { "scene_id": "S03", "location_id": "L03", "actor_ids": ["A02", "A04"], "start_minute": 480, "end_minute": 570, "locked": false }
+      ]
+    },
+    {
+      "day": 3, "date": "2026-12-10",
+      "entries": [
+        { "scene_id": "S07", "location_id": "L03", "actor_ids": ["A01", "A02"], "start_minute": 480, "end_minute": 600, "locked": false },
+        { "scene_id": "S11", "location_id": "L03", "actor_ids": ["A03"], "start_minute": 600, "end_minute": 690, "locked": false }
+      ]
+    },
+    {
+      "day": 4, "date": "2026-12-11",
+      "entries": [
+        { "scene_id": "S10", "location_id": "L01", "actor_ids": ["A01"], "start_minute": 480, "end_minute": 540, "locked": false }
+      ]
+    },
+    {
+      "day": 5, "date": "2026-12-12",
+      "entries": [
+        { "scene_id": "S06", "location_id": "L03", "actor_ids": ["A02", "A04"], "start_minute": 480, "end_minute": 720, "locked": false }
+      ]
+    },
+    {
+      "day": 6, "date": "2026-12-13",
+      "entries": [
+        { "scene_id": "S12", "location_id": "L01", "actor_ids": ["A01", "A02", "A03", "A04"], "start_minute": 480, "end_minute": 720, "locked": false }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+# Deny-list for tools/check_validator_boundary.sh (ADR 0008, docs/specs/validator.md).
+#
+# One entry per line; blank lines and lines starting with # are ignored. An entry is a plain,
+# case-sensitive substring (no wildcards, no regex). A file under engine/validator/ fails the check
+# when
+#   - an #include path contains an entry, or
+#   - code names a namespace that starts with an entry written as a single word
+#     (`::search`, `namespace solver`), or
+#   - one of the validator's CMake files contains an entry (comment lines are skipped).
+#
+# HOW TO EXTEND: when the search grows a new directory, header family or target, add one line
+# for it here and nothing else. Use a path with slashes for a directory (`engine/planner/`), a
+# single word for a name that should be denied anywhere (`planner`). Then add a case to
+# tools/test_check_validator_boundary.py if the new entry is not covered by an existing word.
+#
+# Separate from this list, the checker also has a closed ALLOW list of engine model headers
+# (ALLOWED_ENGINE_HEADERS in the script): a header that is on neither list is still refused.
+
+# Future search directories.
+engine/search/
+engine/optimizer/
+engine/generator/
+
+# Names that mean search, optimizer or shared evaluator, wherever they appear.
+search
+optimiz
+optimis
+solver
+generator
+neighbourhood
+neighborhood
+objective
+tabu
+anneal
+hard_constraint

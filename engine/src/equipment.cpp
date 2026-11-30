@@ -19,7 +19,7 @@ Status invalid_equipment(const Equipment::Spec& spec, std::string message,
 
 }  // namespace
 
-Equipment::Equipment(Spec spec, std::vector<DayInterval> availability)
+Equipment::Equipment(Spec spec, std::vector<DayRange> availability)
     : external_id_(std::move(spec.external_id)),
       availability_(std::move(availability)),
       rate_card_ref_(std::move(spec.rate_card_ref)),
@@ -33,12 +33,8 @@ Result<Equipment> Equipment::create(Spec spec) noexcept {
         return invalid_equipment(spec, "capacity must be at least 1",
                                  "capacity=" + std::to_string(spec.capacity));
     }
-    Result<std::vector<DayInterval>> normalized = normalize_day_intervals(spec.availability);
-    if (!normalized.ok()) {
-        return invalid_equipment(spec, "availability " + normalized.status().message(),
-                                 normalized.status().context().value_or(""));
-    }
-    return Equipment{std::move(spec), std::move(normalized).value()};
+    std::vector<DayRange> normalized = normalize_day_ranges(spec.availability);
+    return Equipment{std::move(spec), std::move(normalized)};
 }
 
 }  // namespace cuecut::engine

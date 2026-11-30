@@ -30,7 +30,7 @@ with a note on stderr.
 To run by hand, or to pass Google Benchmark flags (filter, repetitions):
 
 ```
-build/release/tests/bench/cuecut_bench --benchmark_filter=SceneEnd \
+build/release/tests/bench/cuecut_bench --benchmark_filter=DynamicBitset \
     --benchmark_repetitions=5 --benchmark_out=out.json --benchmark_out_format=json
 python3 tools/bench_json_to_csv.py out.json -o out.csv
 ```
@@ -49,13 +49,13 @@ python3 tools/bench_json_to_csv.py out.json -o out.csv
 ## Writing a benchmark
 
 - Name it `BM_<FunctionOrClassUnderTest>` with an optional `_<Scenario>` suffix:
-  `BM_SceneEndMinute`, `BM_ConflictCheck_LargeDay`.
+  `BM_DynamicBitset_And`, `BM_ConflictCheck_LargeDay`.
 - Keep inputs deterministic: fixed sizes and a fixed seed (ADR 0004). No clocks, files or network.
 - Use `benchmark::DoNotOptimize` on results so the compiler cannot delete the work.
 - Money and time in benchmark inputs are integer minor units and minutes, as everywhere else.
 - Put a benchmark file in `tests/bench/` and add it to `tests/bench/CMakeLists.txt`.
-- `placeholder_bench.cpp` exists only to prove the setup; replace it when real
-  engine code gives something worth measuring.
+- `dynamic_bitset_bench.cpp` is the reference example: `DynamicBitset` against `std::vector<bool>`
+  at 366 and 10000 bits, with a fixed seed.
 
 ## Reading results
 

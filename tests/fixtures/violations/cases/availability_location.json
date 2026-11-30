@@ -1,0 +1,16 @@
+{
+  "description": "S2 is shot on a day its location is closed. Nothing else is wrong.",
+  "constraint": "AV-LOC",
+  "calculation": [
+    "S2 (LOC2, A_FREE) moved to day 1. LOC2 is open on days 0 and 2 only: AV-LOC, one violation.",
+    "A_FREE is available every day and has no contract window: no AV-ACTOR, no CONTRACT.",
+    "S1, S5, S6 on day 0 and S3, S4 on day 1 are as in known_good. S2 has no dependencies: no DEPS.",
+    "Expected: AV-LOC on S2, once."
+  ],
+  "days": [
+    [ { "scene": "S1", "start": 540, "end": 600 }, { "scene": "S5", "start": 600, "end": 660 }, { "scene": "S6", "start": 660, "end": 720 } ],
+    [ { "scene": "S3", "start": 540, "end": 600 }, { "scene": "S4", "start": 600, "end": 660 }, { "scene": "S2", "start": 660, "end": 720 } ],
+    []
+  ],
+  "expected": [ { "tag": "AV-LOC", "scene": "S2" } ]
+}

@@ -1,0 +1,33 @@
+{
+  "$comment": "TODO(M1-18): hand-written mock data; becomes the engine fixture later. Matches the constraint tags and weights used in sample-schedule.json. Not read by the API schema: strip this key before validating.",
+  "items": [
+    {
+      "id": "default",
+      "name": "Default",
+      "description": "Balanced: keep every hard rule, then minimise idle holds and company moves.",
+      "constraints": [
+        { "tag": "actor-availability", "type": "AVAILABILITY", "strength": "HARD", "params": { "kind": "ACTOR" } },
+        { "tag": "location-availability", "type": "AVAILABILITY", "strength": "HARD", "params": { "kind": "LOCATION" } },
+        { "tag": "scene-dependencies", "type": "DEPENDENCIES", "strength": "HARD" },
+        { "tag": "fixed-and-locks", "type": "FIXED_DATE_AND_LOCKS", "strength": "HARD" },
+        { "tag": "daily-hours", "type": "DAILY_HOUR_LIMIT", "strength": "HARD", "params": { "max_minutes": 600, "allowed_overtime_minutes": 60 } },
+        { "tag": "actor-idle", "type": "ACTOR_IDLE_TIME", "strength": "SOFT", "weight": 100, "rank": 1, "params": { "count_hold_days": true, "count_idle_hours": false } },
+        { "tag": "company-moves", "type": "COMPANY_MOVES", "strength": "SOFT", "weight": 200, "rank": 0 }
+      ]
+    },
+    {
+      "id": "fewer-moves",
+      "name": "Fewer company moves",
+      "description": "Same hard rules; company moves cost far more than idle holds.",
+      "constraints": [
+        { "tag": "actor-availability", "type": "AVAILABILITY", "strength": "HARD", "params": { "kind": "ACTOR" } },
+        { "tag": "location-availability", "type": "AVAILABILITY", "strength": "HARD", "params": { "kind": "LOCATION" } },
+        { "tag": "scene-dependencies", "type": "DEPENDENCIES", "strength": "HARD" },
+        { "tag": "fixed-and-locks", "type": "FIXED_DATE_AND_LOCKS", "strength": "HARD" },
+        { "tag": "daily-hours", "type": "DAILY_HOUR_LIMIT", "strength": "HARD", "params": { "max_minutes": 600, "allowed_overtime_minutes": 60 } },
+        { "tag": "actor-idle", "type": "ACTOR_IDLE_TIME", "strength": "SOFT", "weight": 50, "rank": 1, "params": { "count_hold_days": true, "count_idle_hours": false } },
+        { "tag": "company-moves", "type": "COMPANY_MOVES", "strength": "SOFT", "weight": 500, "rank": 0 }
+      ]
+    }
+  ]
+}

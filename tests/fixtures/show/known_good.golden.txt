@@ -1,0 +1,11 @@
+Day 1
+  09:00-10:00  S1 at LOC1 with A_AVAIL
+  10:00-11:00  S5 at LOC1 with A_FREE
+  11:00-12:00  S6 at LOC1 with A_FREE
+
+Day 2
+  09:00-10:00  S3 at LOC1 with A_STOP
+  10:00-11:00  S4 at LOC1 with A_START
+
+Day 3
+  09:00-10:00  S2 at LOC2 with A_FREE

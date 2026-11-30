@@ -8,9 +8,9 @@
 using cuecut::engine::ActorIdx;
 using cuecut::engine::DateRestrictions;
 using cuecut::engine::DayIdx;
-using cuecut::engine::DayInterval;
 using cuecut::engine::DaylightWindow;
 using cuecut::engine::DayNight;
+using cuecut::engine::DayRange;
 using cuecut::engine::InteriorExterior;
 using cuecut::engine::LocationIdx;
 using cuecut::engine::Scene;
@@ -20,7 +20,7 @@ using cuecut::engine::StatusCode;
 
 namespace {
 
-DayInterval days(int start, int end) { return DayInterval{DayIdx{start}, DayIdx{end}}; }
+DayRange days(int start, int end) { return DayRange::create(DayIdx{start}, DayIdx{end}).value(); }
 
 Scene valid_scene() {
     Scene scene;
@@ -145,9 +145,11 @@ TEST(SceneValidate, RejectsAnEmptyPermittedRange) {
     expect_invalid(scene, "permitted date range must be a non-empty range of valid days");
 }
 
-TEST(SceneValidate, RejectsAReversedProhibitedRange) {
+// A reversed or negative range can no longer be put in the restrictions: DayRange::create refuses
+// to build it (time_model_test.cpp). What validate() still refuses is the empty range.
+TEST(SceneValidate, RejectsAnEmptyProhibitedRange) {
     Scene scene = valid_scene();
-    scene.date_restrictions.prohibited = {days(9, 4)};
+    scene.date_restrictions.prohibited = {days(4, 4)};
     expect_invalid(scene, "prohibited date range must be a non-empty range of valid days");
 }
 

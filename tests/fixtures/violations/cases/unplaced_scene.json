@@ -1,0 +1,15 @@
+{
+  "description": "S2 is left out of the schedule. Built-in completeness check, not a configured constraint.",
+  "constraint": "cuecut:unplaced",
+  "calculation": [
+    "The instance has six scenes, S1 to S6. The schedule places S1, S5, S6 (day 0) and S3, S4 (day 1): five scenes. S2 is missing: cuecut:unplaced, one violation, on S2.",
+    "Every placed scene is on a good day, with S5 before S6 as in known_good. No other violation.",
+    "Expected: cuecut:unplaced on S2, once."
+  ],
+  "days": [
+    [ { "scene": "S1", "start": 540, "end": 600 }, { "scene": "S5", "start": 600, "end": 660 }, { "scene": "S6", "start": 660, "end": 720 } ],
+    [ { "scene": "S3", "start": 540, "end": 600 }, { "scene": "S4", "start": 600, "end": 660 } ],
+    []
+  ],
+  "expected": [ { "tag": "cuecut:unplaced", "scene": "S2" } ]
+}

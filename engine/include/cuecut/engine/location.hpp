@@ -5,11 +5,10 @@
 #include <string>
 #include <vector>
 
-#include "cuecut/engine/day_interval.hpp"
 #include "cuecut/engine/ids.hpp"
-#include "cuecut/engine/minute_window.hpp"
 #include "cuecut/engine/result.hpp"
 #include "cuecut/engine/scene.hpp"
+#include "cuecut/engine/time_model.hpp"
 
 namespace cuecut::engine {
 
@@ -26,8 +25,8 @@ namespace cuecut::engine {
 // Time windows never cross midnight; a window with end before start is
 // REJECTED by Location::create, not split (docs/specs/domain-model.md).
 struct PermitRules {
-    std::vector<DayInterval> permitted_dates;  // any order, may overlap; normalized by create()
-    std::vector<MinuteWindow> time_windows;    // any order, may overlap; normalized by create()
+    std::vector<DayRange> permitted_dates;  // any order, may overlap; normalized by create()
+    std::vector<Interval> time_windows;     // any order, may overlap; normalized by create()
 };
 
 // A place where scenes are shot.
@@ -43,9 +42,9 @@ public:
 
     struct Spec {
         std::string external_id;
-        std::string name;                       // free text, may be empty
-        std::string address;                    // free text, may be empty
-        std::vector<DayInterval> availability;  // any order, may overlap; normalized by create()
+        std::string name;                    // free text, may be empty
+        std::string address;                 // free text, may be empty
+        std::vector<DayRange> availability;  // any order, may overlap; normalized by create()
         PermitRules permit;
         // Minutes needed to set up here. Unset = kDefaultSetupMinutes.
         std::optional<std::int32_t> setup_minutes;
@@ -64,7 +63,7 @@ public:
     [[nodiscard]] const std::string& name() const noexcept { return name_; }
     [[nodiscard]] const std::string& address() const noexcept { return address_; }
     // Normalized: sorted by start, merged, no empty or overlapping ranges.
-    [[nodiscard]] const std::vector<DayInterval>& availability() const noexcept {
+    [[nodiscard]] const std::vector<DayRange>& availability() const noexcept {
         return availability_;
     }
     // Both lists normalized.
@@ -83,7 +82,7 @@ public:
     // False for an invalid day, an invalid window (outside the day or crossing
     // midnight) and an empty window: nothing is being shot, so nothing is
     // permitted. Says nothing about availability.
-    [[nodiscard]] bool is_permitted(DayIdx day, MinuteWindow window) const noexcept;
+    [[nodiscard]] bool is_permitted(DayIdx day, Interval window) const noexcept;
 
     // Minutes of setup needed at this location: the stated value, or
     // kDefaultSetupMinutes when none was stated.
@@ -97,12 +96,12 @@ public:
     }
 
 private:
-    Location(Spec spec, std::vector<DayInterval> availability, PermitRules permit);
+    Location(Spec spec, std::vector<DayRange> availability, PermitRules permit);
 
     std::string external_id_;
     std::string name_;
     std::string address_;
-    std::vector<DayInterval> availability_;
+    std::vector<DayRange> availability_;
     PermitRules permit_;
     std::optional<std::int32_t> setup_minutes_;
     std::optional<DaylightWindow> daylight_;

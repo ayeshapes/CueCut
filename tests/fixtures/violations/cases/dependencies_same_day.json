@@ -1,0 +1,15 @@
+{
+  "description": "S6 is shot before its dependency S5, the same day.",
+  "constraint": "DEPS",
+  "calculation": [
+    "Day 0 order is S1, S6, S5: S6 is at slot 1 and its dependency S5 at slot 2. A dependency must be on an earlier day or the same day at an earlier slot, so DEPS, one violation, on S6.",
+    "S5 and S6 both use LOC1 (open every day) and A_FREE (available every day, no contract window): no AV-ACTOR, AV-LOC or CONTRACT.",
+    "S3, S4 on day 1 and S2 on day 2 are as in known_good. Expected: DEPS on S6, once."
+  ],
+  "days": [
+    [ { "scene": "S1", "start": 540, "end": 600 }, { "scene": "S6", "start": 600, "end": 660 }, { "scene": "S5", "start": 660, "end": 720 } ],
+    [ { "scene": "S3", "start": 540, "end": 600 }, { "scene": "S4", "start": 600, "end": 660 } ],
+    [ { "scene": "S2", "start": 540, "end": 600 } ]
+  ],
+  "expected": [ { "tag": "DEPS", "scene": "S6" } ]
+}

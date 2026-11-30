@@ -1,0 +1,114 @@
+{
+  "day_count": 7,
+  "calendar": { "start_date": "2026-12-07", "time_zone": "America/Los_Angeles" },
+  "production_calendar": {
+    "day_zero_weekday": "MONDAY",
+    "weekly_hours": [
+      { "weekday": "MONDAY", "start_minute": 480, "end_minute": 1080 },
+      { "weekday": "TUESDAY", "start_minute": 480, "end_minute": 1080 },
+      { "weekday": "WEDNESDAY", "start_minute": 480, "end_minute": 1080 },
+      { "weekday": "THURSDAY", "start_minute": 480, "end_minute": 1080 },
+      { "weekday": "FRIDAY", "start_minute": 480, "end_minute": 1080 },
+      { "weekday": "SATURDAY", "start_minute": 480, "end_minute": 1080 },
+      { "weekday": "SUNDAY", "start_minute": 480, "end_minute": 1080 }
+    ]
+  },
+  "shooting_days": [
+    { "day": 0, "date": "2026-12-07", "working": true, "start_minute": 480, "end_minute": 1080 },
+    { "day": 1, "date": "2026-12-08", "working": true, "start_minute": 480, "end_minute": 1080 },
+    { "day": 2, "date": "2026-12-09", "working": true, "start_minute": 480, "end_minute": 1080 },
+    { "day": 3, "date": "2026-12-10", "working": true, "start_minute": 480, "end_minute": 1080 },
+    { "day": 4, "date": "2026-12-11", "working": true, "start_minute": 480, "end_minute": 1080 },
+    { "day": 5, "date": "2026-12-12", "working": true, "start_minute": 480, "end_minute": 1080 },
+    { "day": 6, "date": "2026-12-13", "working": true, "start_minute": 480, "end_minute": 1080 }
+  ],
+  "scenes": [
+    {
+      "id": "S01", "description": "Diner: breakfast rush, first meeting",
+      "location_id": "L02", "actor_ids": ["A01", "A02"],
+      "page_eighths": 10, "interior_exterior": "INTERIOR", "day_night": "DAY",
+      "duration_minutes": 90, "priority": 3, "dependencies": []
+    },
+    {
+      "id": "S02", "description": "Diner: the argument over the ledger",
+      "location_id": "L02", "actor_ids": ["A01", "A02", "A03"],
+      "page_eighths": 8, "interior_exterior": "INTERIOR", "day_night": "DAY",
+      "duration_minutes": 120, "priority": 3, "dependencies": []
+    },
+    {
+      "id": "S03", "description": "Park: the letter changes hands",
+      "location_id": "L03", "actor_ids": ["A02", "A04"],
+      "page_eighths": 6, "interior_exterior": "EXTERIOR", "day_night": "DAY",
+      "duration_minutes": 90, "priority": 2, "dependencies": []
+    },
+    {
+      "id": "S04", "description": "Studio: apartment, morning routine",
+      "location_id": "L01", "actor_ids": ["A01"],
+      "page_eighths": 14, "interior_exterior": "INTERIOR", "day_night": "DAY",
+      "duration_minutes": 150, "priority": 1, "dependencies": []
+    },
+    {
+      "id": "S05", "description": "Studio: late phone call",
+      "location_id": "L01", "actor_ids": ["A01", "A03"],
+      "page_eighths": 5, "interior_exterior": "INTERIOR", "day_night": "NIGHT",
+      "duration_minutes": 60, "priority": 2,
+      "date_restrictions": { "permitted": [{ "start_day": 0, "end_day": 1 }] }, "dependencies": []
+    },
+    {
+      "id": "S06", "description": "Park: the chase along the river",
+      "location_id": "L03", "actor_ids": ["A02", "A04"],
+      "page_eighths": 16, "interior_exterior": "EXTERIOR", "day_night": "DAY",
+      "duration_minutes": 240, "priority": 2, "dependencies": []
+    },
+    {
+      "id": "S07", "description": "Park: reunion on the bridge",
+      "location_id": "L03", "actor_ids": ["A01", "A02"],
+      "page_eighths": 9, "interior_exterior": "EXTERIOR", "day_night": "DAY",
+      "duration_minutes": 120, "priority": 2, "dependencies": ["S03"]
+    },
+    {
+      "id": "S08", "description": "Studio: office confrontation",
+      "location_id": "L01", "actor_ids": ["A03", "A04"],
+      "page_eighths": 11, "interior_exterior": "INTERIOR", "day_night": "DAY",
+      "duration_minutes": 180, "priority": 2, "dependencies": []
+    },
+    {
+      "id": "S09", "description": "Diner: closing time",
+      "location_id": "L02", "actor_ids": ["A03", "A04"],
+      "page_eighths": 7, "interior_exterior": "INTERIOR", "day_night": "NIGHT",
+      "duration_minutes": 90, "priority": 1, "dependencies": []
+    },
+    {
+      "id": "S10", "description": "Studio: dream sequence",
+      "location_id": "L01", "actor_ids": ["A01"],
+      "page_eighths": 4, "interior_exterior": "INTERIOR", "day_night": "NIGHT",
+      "duration_minutes": 60, "priority": 1, "dependencies": []
+    },
+    {
+      "id": "S11", "description": "Park: picnic flashback",
+      "location_id": "L03", "actor_ids": ["A03"],
+      "page_eighths": 6, "interior_exterior": "EXTERIOR", "day_night": "DAY",
+      "duration_minutes": 90, "priority": 1, "dependencies": []
+    },
+    {
+      "id": "S12", "description": "Studio: finale, everyone together",
+      "location_id": "L01", "actor_ids": ["A01", "A02", "A03", "A04"],
+      "page_eighths": 18, "interior_exterior": "INTERIOR", "day_night": "DAY",
+      "duration_minutes": 240, "priority": 3, "dependencies": []
+    }
+  ],
+  "actors": [
+    { "id": "A01", "name": "Mara Quinn", "availability": [{ "start_day": 0, "end_day": 7 }] },
+    { "id": "A02", "name": "Dev Rao", "availability": [{ "start_day": 0, "end_day": 7 }] },
+    {
+      "id": "A03", "name": "June Okafor",
+      "availability": [{ "start_day": 0, "end_day": 3 }, { "start_day": 4, "end_day": 7 }]
+    },
+    { "id": "A04", "name": "Otto Brandt", "availability": [{ "start_day": 0, "end_day": 7 }] }
+  ],
+  "locations": [
+    { "id": "L01", "name": "Stage 4 Studio", "address": "12 Foundry Lane", "availability": [{ "start_day": 0, "end_day": 7 }] },
+    { "id": "L02", "name": "Maple Diner", "address": "480 Maple Avenue", "availability": [{ "start_day": 0, "end_day": 7 }] },
+    { "id": "L03", "name": "Riverside Park", "address": "River Road at Pier Street", "availability": [{ "start_day": 0, "end_day": 7 }] }
+  ]
+}

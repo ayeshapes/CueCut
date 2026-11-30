@@ -5,9 +5,9 @@
 #include <string>
 #include <vector>
 
-#include "cuecut/engine/day_interval.hpp"
 #include "cuecut/engine/ids.hpp"
 #include "cuecut/engine/status.hpp"
+#include "cuecut/engine/time_model.hpp"
 
 namespace cuecut::engine {
 
@@ -22,8 +22,8 @@ enum class DayNight : std::uint8_t { Day = 0, Night = 1 };
 // A set of individual dates is a list of one-day ranges.
 // Note the contrast with Actor availability, where an empty list means "never".
 struct DateRestrictions {
-    std::vector<DayInterval> permitted;
-    std::vector<DayInterval> prohibited;
+    std::vector<DayRange> permitted;
+    std::vector<DayRange> prohibited;
 
     [[nodiscard]] bool allows(DayIdx day) const noexcept;
 };

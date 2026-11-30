@@ -1,0 +1,32 @@
+{
+  "description": "A valid schedule for sample.json (the sample production): every scene placed once, no hard constraint broken. Converted from web/mock/data/sample-schedule.json into the format `cuecut validate` and `cuecut show` read. Used by the Docker smoke test.",
+  "dates": ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"],
+  "days": [
+    [
+      {"scene": "S04", "start": 480, "end": 630},
+      {"scene": "S05", "start": 630, "end": 690, "locked": true},
+      {"scene": "S08", "start": 690, "end": 870}
+    ],
+    [
+      {"scene": "S01", "start": 480, "end": 570},
+      {"scene": "S02", "start": 570, "end": 690},
+      {"scene": "S09", "start": 690, "end": 780}
+    ],
+    [
+      {"scene": "S03", "start": 480, "end": 570},
+      {"scene": "S11", "start": 570, "end": 660}
+    ],
+    [
+      {"scene": "S07", "start": 480, "end": 600}
+    ],
+    [
+      {"scene": "S10", "start": 480, "end": 540}
+    ],
+    [
+      {"scene": "S06", "start": 480, "end": 720}
+    ],
+    [
+      {"scene": "S12", "start": 480, "end": 720}
+    ]
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "day_count": 14,
+  "production_calendar": {
+    "day_zero_weekday": "WEDNESDAY",
+    "weekly_hours": [
+      { "weekday": "MONDAY", "start_minute": 420, "end_minute": 1020 },
+      { "weekday": "THURSDAY", "start_minute": 480, "end_minute": 960 }
+    ],
+    "non_working_dates": [{ "start_day": 7, "end_day": 9 }],
+    "exceptional_working_days": [{ "day": 3, "start_minute": 540, "end_minute": 900 }],
+    "meal_breaks": [{ "earliest_start_minute": 720, "latest_start_minute": 840, "length_minutes": 45 }],
+    "max_daily_working_minutes": 600,
+    "overtime_limit_minutes": 120,
+    "min_turnaround_minutes": 660,
+    "buffers": { "setup_minutes": 30, "transition_minutes": 15 }
+  },
+  "locations": [
+    {
+      "id": "L-1",
+      "name": "Stage 4",
+      "address": "12 Foundry Lane",
+      "availability": [{ "start_day": 0, "end_day": 14 }],
+      "permit": {
+        "permitted_dates": [{ "start_day": 1, "end_day": 12 }],
+        "time_windows": [{ "start_minute": 360, "end_minute": 1200 }]
+      },
+      "setup_minutes": 0,
+      "daylight": { "minutes_after_sunrise": 10, "minutes_before_sunset": 20 },
+      "rate_card_ref": "RC-L1"
+    },
+    { "id": "L-2", "availability": [] }
+  ],
+  "actors": [
+    {
+      "id": "A-1",
+      "name": "Mara Quinn",
+      "availability": [{ "start_day": 0, "end_day": 6 }, { "start_day": 8, "end_day": 14 }],
+      "contract_start_day": 0,
+      "contract_stop_day": 13,
+      "rate_card_ref": "RC-A1",
+      "drop_and_pickup": { "allowed": true, "pickup_fee_ref": "FEE-1" }
+    },
+    { "id": "A-2", "availability": [{ "start_day": 0, "end_day": 14 }] }
+  ],
+  "scenes": [
+    {
+      "id": "S-1",
+      "description": "Kitchen, morning argument",
+      "location_id": "L-2",
+      "actor_ids": ["A-2", "A-1"],
+      "page_eighths": 11,
+      "interior_exterior": "EXTERIOR",
+      "day_night": "NIGHT",
+      "duration_minutes": 90,
+      "priority": -4,
+      "date_restrictions": {
+        "permitted": [{ "start_day": 2, "end_day": 10 }],
+        "prohibited": [{ "start_day": 4, "end_day": 5 }]
+      },
+      "daylight": { "minutes_after_sunrise": 30, "minutes_before_sunset": 60 },
+      "special_requirements": ["stunt coordinator", "rain rig"],
+      "dependencies": ["S-2"]
+    },
+    {
+      "id": "S-2",
+      "location_id": "L-1",
+      "actor_ids": [],
+      "page_eighths": 0,
+      "interior_exterior": "INTERIOR",
+      "day_night": "DAY",
+      "duration_minutes": 1,
+      "priority": 0
+    }
+  ]
+}

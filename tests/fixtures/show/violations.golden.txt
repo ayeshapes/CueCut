@@ -1,0 +1,14 @@
+Day 1 (2026-03-02)
+  09:00-10:00  S5 at LOC1 with A_FREE  [locked]
+  10:00-11:00  S6 at LOC1 with A_FREE
+
+Day 2 (2026-03-03)
+  09:00-10:00  S3 at LOC1 with A_STOP
+  10:00-11:00  S4 at LOC1 with A_START
+  11:00-12:00  S1 at LOC1 with A_AVAIL
+
+Day 3
+  09:00-10:00  S2 at LOC2 with A_FREE
+
+The schedule has 1 violation:
+  - Scene S1 is on day 2, but actor A_AVAIL is not available that day.

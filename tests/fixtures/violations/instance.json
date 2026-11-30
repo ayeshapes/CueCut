@@ -1,0 +1,29 @@
+{
+  "day_count": 3,
+  "production_calendar": { "day_zero_weekday": "MONDAY" },
+  "locations": [
+    { "id": "LOC1", "availability": [ { "start_day": 0, "end_day": 3 } ] },
+    { "id": "LOC2", "availability": [ { "start_day": 0, "end_day": 1 }, { "start_day": 2, "end_day": 3 } ] }
+  ],
+  "actors": [
+    { "id": "A_AVAIL", "availability": [ { "start_day": 0, "end_day": 1 }, { "start_day": 2, "end_day": 3 } ] },
+    { "id": "A_STOP",  "availability": [ { "start_day": 0, "end_day": 3 } ], "contract_stop_day": 1 },
+    { "id": "A_START", "availability": [ { "start_day": 0, "end_day": 3 } ], "contract_start_day": 1 },
+    { "id": "A_FREE",  "availability": [ { "start_day": 0, "end_day": 3 } ] }
+  ],
+  "scenes": [
+    { "id": "S1", "location_id": "LOC1", "actor_ids": ["A_AVAIL"], "page_eighths": 8,
+      "interior_exterior": "INTERIOR", "day_night": "DAY", "duration_minutes": 60, "priority": 1 },
+    { "id": "S2", "location_id": "LOC2", "actor_ids": ["A_FREE"], "page_eighths": 8,
+      "interior_exterior": "INTERIOR", "day_night": "DAY", "duration_minutes": 60, "priority": 1 },
+    { "id": "S3", "location_id": "LOC1", "actor_ids": ["A_STOP"], "page_eighths": 8,
+      "interior_exterior": "INTERIOR", "day_night": "DAY", "duration_minutes": 60, "priority": 1 },
+    { "id": "S4", "location_id": "LOC1", "actor_ids": ["A_START"], "page_eighths": 8,
+      "interior_exterior": "INTERIOR", "day_night": "DAY", "duration_minutes": 60, "priority": 1 },
+    { "id": "S5", "location_id": "LOC1", "actor_ids": ["A_FREE"], "page_eighths": 8,
+      "interior_exterior": "INTERIOR", "day_night": "DAY", "duration_minutes": 60, "priority": 1 },
+    { "id": "S6", "location_id": "LOC1", "actor_ids": ["A_FREE"], "page_eighths": 8,
+      "interior_exterior": "INTERIOR", "day_night": "DAY", "duration_minutes": 60, "priority": 1,
+      "dependencies": ["S5"] }
+  ]
+}

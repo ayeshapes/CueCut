@@ -1,0 +1,16 @@
+{
+  "description": "S1 is shot on a day its actor is not available. Nothing else is wrong.",
+  "constraint": "AV-ACTOR",
+  "calculation": [
+    "S1 (LOC1, A_AVAIL) moved to day 1. A_AVAIL is available on days 0 and 2 only: AV-ACTOR, one violation.",
+    "LOC1 is open on day 1: no AV-LOC. A_AVAIL has no contract window: no CONTRACT.",
+    "S5, S6 on day 0 (S5 first), S3, S4 on day 1, S2 on day 2 are as in known_good: no other violation. No DEPS: S1 has no dependencies and is no one's predecessor.",
+    "Expected: AV-ACTOR on S1, once."
+  ],
+  "days": [
+    [ { "scene": "S5", "start": 540, "end": 600 }, { "scene": "S6", "start": 600, "end": 660 } ],
+    [ { "scene": "S3", "start": 540, "end": 600 }, { "scene": "S4", "start": 600, "end": 660 }, { "scene": "S1", "start": 660, "end": 720 } ],
+    [ { "scene": "S2", "start": 540, "end": 600 } ]
+  ],
+  "expected": [ { "tag": "AV-ACTOR", "scene": "S1" } ]
+}

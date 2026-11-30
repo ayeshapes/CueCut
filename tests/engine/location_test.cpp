@@ -7,23 +7,26 @@
 #include <vector>
 
 using cuecut::engine::DayIdx;
-using cuecut::engine::DayInterval;
 using cuecut::engine::DaylightWindow;
+using cuecut::engine::DayRange;
+using cuecut::engine::Interval;
 using cuecut::engine::Location;
-using cuecut::engine::MinuteWindow;
+using cuecut::engine::Minute;
 using cuecut::engine::PermitRules;
 using cuecut::engine::Result;
 using cuecut::engine::StatusCode;
 
 namespace {
 
-DayInterval days(int start, int end) { return DayInterval{DayIdx{start}, DayIdx{end}}; }
-MinuteWindow minutes(int start, int end) { return MinuteWindow{start, end}; }
+DayRange days(int start, int end) { return DayRange::create(DayIdx{start}, DayIdx{end}).value(); }
+Interval minutes(int start, int end) {
+    return Interval::create(Minute{start}, Minute{end}).value();
+}
 
 // Minutes of day for readable tests: hm(9, 30) is 09:30.
 constexpr int hm(int hour, int minute = 0) { return hour * 60 + minute; }
 
-Location::Spec spec_with(std::vector<DayInterval> availability) {
+Location::Spec spec_with(std::vector<DayRange> availability) {
     Location::Spec spec;
     spec.external_id = "L-1";
     spec.availability = std::move(availability);
@@ -32,7 +35,7 @@ Location::Spec spec_with(std::vector<DayInterval> availability) {
 
 Location make_location(Location::Spec spec) { return Location::create(std::move(spec)).value(); }
 
-Location location_available(std::vector<DayInterval> availability) {
+Location location_available(std::vector<DayRange> availability) {
     return make_location(spec_with(std::move(availability)));
 }
 
@@ -58,9 +61,9 @@ TEST(LocationCreate, StoresTheFieldsItWasGiven) {
     EXPECT_EQ(location.external_id(), "L-1");
     EXPECT_EQ(location.name(), "Harbour Warehouse");
     EXPECT_EQ(location.address(), "12 Dock Road");
-    EXPECT_EQ(location.availability(), (std::vector<DayInterval>{days(2, 4)}));
-    EXPECT_EQ(location.permit().permitted_dates, (std::vector<DayInterval>{days(3, 4)}));
-    EXPECT_EQ(location.permit().time_windows, (std::vector<MinuteWindow>{minutes(hm(8), hm(18))}));
+    EXPECT_EQ(location.availability(), (std::vector<DayRange>{days(2, 4)}));
+    EXPECT_EQ(location.permit().permitted_dates, (std::vector<DayRange>{days(3, 4)}));
+    EXPECT_EQ(location.permit().time_windows, (std::vector<Interval>{minutes(hm(8), hm(18))}));
     EXPECT_EQ(location.setup_minutes(), 45);
     ASSERT_TRUE(location.daylight().has_value());
     const DaylightWindow daylight = location.daylight().value_or(DaylightWindow{});
@@ -87,22 +90,6 @@ TEST(LocationCreate, RejectsAnEmptyExternalId) {
     EXPECT_EQ(result.status().code(), StatusCode::InvalidArgument);
     EXPECT_EQ(result.status().message(), "external id must not be empty");
     EXPECT_EQ(result.status().context().value_or(""), "location <no id>");
-}
-
-TEST(LocationCreate, RejectsAnInvalidAvailabilityRange) {
-    const Result<Location> result = Location::create(spec_with({days(1, 3), days(8, 2)}));
-    ASSERT_FALSE(result.ok());
-    EXPECT_EQ(result.status().code(), StatusCode::InvalidArgument);
-    EXPECT_EQ(result.status().message(), "availability day range must satisfy 0 <= start <= end");
-    EXPECT_EQ(result.status().context().value_or(""), "location L-1: start=8, end=2");
-}
-
-TEST(LocationCreate, RejectsAnInvalidPermittedDateRange) {
-    Location::Spec spec = spec_with({days(0, 10)});
-    spec.permit.permitted_dates = {days(5, 2)};
-    const Result<Location> result = Location::create(std::move(spec));
-    ASSERT_FALSE(result.ok());
-    EXPECT_EQ(result.status().message(), "permitted date day range must satisfy 0 <= start <= end");
 }
 
 TEST(LocationCreate, RejectsASetupTimeOutsideTheDay) {
@@ -142,7 +129,7 @@ TEST(LocationCreate, RejectsDaylightOffsetsOutsideTheDay) {
 TEST(LocationAvailability, IsNormalizedFromOverlappingUnsortedInput) {
     const Location location = location_available(
         {days(10, 12), days(1, 4), days(3, 6), days(6, 7), days(11, 15), days(20, 20)});
-    EXPECT_EQ(location.availability(), (std::vector<DayInterval>{days(1, 7), days(10, 15)}));
+    EXPECT_EQ(location.availability(), (std::vector<DayRange>{days(1, 7), days(10, 15)}));
 }
 
 TEST(LocationIsAvailable, IsTrueOnTheFirstDayAndFalseOnTheEndDay) {
@@ -234,7 +221,7 @@ TEST(LocationIsPermitted, RequiresTheShootToFitInsideOnePermitWindow) {
 TEST(LocationIsPermitted, TreatsAdjacentPermitWindowsAsOne) {
     const Location location =
         location_with_permit({{}, {minutes(hm(12), hm(17)), minutes(hm(8), hm(12))}});
-    EXPECT_EQ(location.permit().time_windows, (std::vector<MinuteWindow>{minutes(hm(8), hm(17))}));
+    EXPECT_EQ(location.permit().time_windows, (std::vector<Interval>{minutes(hm(8), hm(17))}));
     EXPECT_TRUE(location.is_permitted(DayIdx{0}, minutes(hm(10), hm(15))));
 }
 
@@ -244,11 +231,11 @@ TEST(LocationIsPermitted, AcceptsAWindowEndingAtMidnight) {
     EXPECT_FALSE(location.is_permitted(DayIdx{0}, minutes(hm(19, 59), 1440)));
 }
 
-TEST(LocationIsPermitted, IsFalseForAnEmptyOrInvalidWindowOrDay) {
+// A window outside the day or crossing midnight cannot be built (Interval::create refuses it), so
+// only the empty window and the invalid day are left to ask about.
+TEST(LocationIsPermitted, IsFalseForAnEmptyWindowOrAnInvalidDay) {
     const Location location = location_with_permit({});
     EXPECT_FALSE(location.is_permitted(DayIdx{0}, minutes(600, 600)));
-    EXPECT_FALSE(location.is_permitted(DayIdx{0}, minutes(1320, 120)));
-    EXPECT_FALSE(location.is_permitted(DayIdx{0}, minutes(0, 1441)));
     EXPECT_FALSE(location.is_permitted(DayIdx{}, minutes(600, 660)));
 }
 
@@ -263,51 +250,21 @@ TEST(LocationIsPermitted, DoesNotDependOnAvailability) {
 TEST(LocationPermitDates, AreNormalizedWithTheSharedDayRangeRules) {
     const Location location =
         location_with_permit({{days(8, 10), days(1, 4), days(4, 6), days(9, 12), days(7, 7)}, {}});
-    EXPECT_EQ(location.permit().permitted_dates,
-              (std::vector<DayInterval>{days(1, 6), days(8, 12)}));
+    EXPECT_EQ(location.permit().permitted_dates, (std::vector<DayRange>{days(1, 6), days(8, 12)}));
 }
 
 // Decision (docs/specs/domain-model.md): a permit window that crosses midnight
 // is REJECTED, never split. The split would have to land on the next day, whose
 // permit may not exist, so the caller must say so explicitly.
-TEST(LocationPermitWindows, RejectsAWindowThatCrossesMidnight) {
-    Location::Spec spec = spec_with({days(0, 10)});
-    spec.permit.time_windows = {minutes(hm(8), hm(12)), minutes(hm(22), hm(2))};
-    const Result<Location> result = Location::create(std::move(spec));
-    ASSERT_FALSE(result.ok());
-    EXPECT_EQ(result.status().code(), StatusCode::InvalidArgument);
-    EXPECT_EQ(result.status().message(),
-              "permit time window: end time is before start time; a window cannot cross "
-              "midnight (split it into one window per day)");
-    EXPECT_EQ(result.status().context().value_or(""),
-              "location L-1: time_windows[1]: start=1320, end=120");
-}
-
-TEST(LocationPermitWindows, RejectsAnEndOfZeroMeaningMidnight) {
-    Location::Spec spec = spec_with({days(0, 10)});
-    spec.permit.time_windows = {minutes(hm(22), 0)};
-    EXPECT_FALSE(Location::create(std::move(spec)).ok());
-}
-
 TEST(LocationPermitWindows, AcceptsTheCallersOwnSplitAtMidnight) {
     Location::Spec spec = spec_with({days(0, 10)});
     spec.permit.time_windows = {minutes(hm(22), 1440), minutes(0, hm(2))};
     const Location location = make_location(std::move(spec));
     EXPECT_EQ(location.permit().time_windows,
-              (std::vector<MinuteWindow>{minutes(0, hm(2)), minutes(hm(22), 1440)}));
+              (std::vector<Interval>{minutes(0, hm(2)), minutes(hm(22), 1440)}));
     // Each half is a separate window on the same day, not one overnight shoot.
     EXPECT_TRUE(location.is_permitted(DayIdx{1}, minutes(hm(22), 1440)));
     EXPECT_TRUE(location.is_permitted(DayIdx{1}, minutes(0, hm(2))));
-    EXPECT_FALSE(location.is_permitted(DayIdx{1}, minutes(hm(23), hm(25))));
-}
-
-TEST(LocationPermitWindows, RejectsAWindowOutsideTheDay) {
-    Location::Spec spec = spec_with({days(0, 10)});
-    spec.permit.time_windows = {minutes(-10, 60)};
-    const Result<Location> result = Location::create(std::move(spec));
-    ASSERT_FALSE(result.ok());
-    EXPECT_EQ(result.status().message(),
-              "permit time window: times must be between 0 and 1440 minutes");
 }
 
 TEST(LocationSetupMinutes, DefaultsWhenNoneIsGiven) {

@@ -1,0 +1,16 @@
+{
+  "description": "availability_actor.json's schedule (S1 on day 2, when A_AVAIL is not available), with dates, S5 locked, and the validator's answer for it.",
+  "dates": [ "2026-03-02", "2026-03-03", null ],
+  "days": [
+    [ { "scene": "S5", "start": 540, "end": 600, "locked": true }, { "scene": "S6", "start": 600, "end": 660 } ],
+    [ { "scene": "S3", "start": 540, "end": 600 }, { "scene": "S4", "start": 600, "end": 660 }, { "scene": "S1", "start": 660, "end": 720 } ],
+    [ { "scene": "S2", "start": 540, "end": 600 } ]
+  ],
+  "validator": {
+    "valid": false,
+    "violation_count": 1,
+    "violations": [
+      { "message": "Scene S1 is on day 2, but actor A_AVAIL is not available that day.", "scene": "S1", "tag": "actor-availability" }
+    ]
+  }
+}

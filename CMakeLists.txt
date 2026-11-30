@@ -43,7 +43,10 @@ enable_testing()
 add_subdirectory(engine)
 add_subdirectory(importer)
 add_subdirectory(api)
-add_subdirectory(cli)
+add_subdirectory(cli/common)  # exit codes and file reading shared by the commands
+add_subdirectory(cli/validate)  # ticket M5-12: the `cuecut validate` command, as a library
+add_subdirectory(cli/show)  # ticket X-01: the `cuecut show` command, as a library
+add_subdirectory(cli)  # the `cuecut` executable: dispatcher plus the commands above
 add_subdirectory(tests)
 
 # Guard (ADR 0001): the engine may link only nlohmann_json, plus the warnings
@@ -53,5 +56,16 @@ get_target_property(_engine_iface cuecut_engine INTERFACE_LINK_LIBRARIES)
 foreach(_lib IN LISTS _engine_links _engine_iface)
     if(NOT _lib MATCHES "^(-NOTFOUND|.*-NOTFOUND|nlohmann_json::nlohmann_json|cuecut_warnings|\\$<LINK_ONLY:cuecut_warnings>)$")
         message(FATAL_ERROR "cuecut_engine must link only nlohmann_json, but links '${_lib}'")
+    endif()
+endforeach()
+
+# Guard (ticket M4-22): the independent validator may link only the engine's data model, so it
+# cannot pull in the search or any other library. Its sources are checked separately, by
+# tools/check_validator_boundary.sh (a ctest test and a CI job).
+get_target_property(_validator_links cuecut_validator LINK_LIBRARIES)
+get_target_property(_validator_iface cuecut_validator INTERFACE_LINK_LIBRARIES)
+foreach(_lib IN LISTS _validator_links _validator_iface)
+    if(NOT _lib MATCHES "^(-NOTFOUND|.*-NOTFOUND|cuecut_engine|cuecut_warnings|\\$<LINK_ONLY:cuecut_warnings>)$")
+        message(FATAL_ERROR "cuecut_validator must link only cuecut_engine, but links '${_lib}'")
     endif()
 endforeach()

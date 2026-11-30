@@ -37,13 +37,14 @@ Status check_contract(const Actor::Spec& spec) {
 
 }  // namespace
 
-Actor::Actor(Spec spec, std::vector<DayInterval> availability)
+Actor::Actor(Spec spec, std::vector<DayRange> availability)
     : external_id_(std::move(spec.external_id)),
       availability_(std::move(availability)),
       contract_start_(spec.contract_start),
       contract_stop_(spec.contract_stop),
       rate_card_ref_(std::move(spec.rate_card_ref)),
-      drop_and_pickup_(std::move(spec.drop_and_pickup)) {}
+      drop_and_pickup_(std::move(spec.drop_and_pickup)),
+      name_(std::move(spec.name)) {}
 
 Result<Actor> Actor::create(Spec spec) noexcept {
     if (spec.external_id.empty()) {
@@ -53,12 +54,9 @@ Result<Actor> Actor::create(Spec spec) noexcept {
     if (!contract.ok()) {
         return contract;
     }
-    Result<std::vector<DayInterval>> normalized = normalize_day_intervals(spec.availability);
-    if (!normalized.ok()) {
-        return invalid_actor(spec, "availability " + normalized.status().message(),
-                             normalized.status().context().value_or(""));
-    }
-    return Actor{std::move(spec), std::move(normalized).value()};
+    // A DayRange is valid by construction, so normalizing cannot fail.
+    std::vector<DayRange> normalized = normalize_day_ranges(spec.availability);
+    return Actor{std::move(spec), std::move(normalized)};
 }
 
 std::optional<DayIdx> Actor::next_available_day(DayIdx day) const noexcept {
@@ -69,11 +67,11 @@ std::optional<DayIdx> Actor::next_available_day(DayIdx day) const noexcept {
     // first range that ends after `day`.
     const auto range = std::lower_bound(
         availability_.begin(), availability_.end(), day,
-        [](const DayInterval& interval, DayIdx target) { return interval.end <= target; });
+        [](const DayRange& interval, DayIdx target) { return interval.end() <= target; });
     if (range == availability_.end()) {
         return std::nullopt;
     }
-    return range->start <= day ? day : range->start;
+    return range->start() <= day ? day : range->start();
 }
 
 bool Actor::is_available(DayIdx day) const noexcept {

@@ -10,10 +10,11 @@
 #include <vector>
 
 using cuecut::engine::DayIdx;
-using cuecut::engine::DayInterval;
+using cuecut::engine::DayRange;
 using cuecut::engine::ExceptionalWorkingDay;
+using cuecut::engine::Interval;
 using cuecut::engine::MealBreak;
-using cuecut::engine::MinuteWindow;
+using cuecut::engine::Minute;
 using cuecut::engine::ProductionCalendar;
 using cuecut::engine::Result;
 using cuecut::engine::StatusCode;
@@ -23,8 +24,10 @@ using cuecut::engine::WeekdayHours;
 
 namespace {
 
-DayInterval days(int start, int end) { return DayInterval{DayIdx{start}, DayIdx{end}}; }
-MinuteWindow minutes(int start, int end) { return MinuteWindow{start, end}; }
+DayRange days(int start, int end) { return DayRange::create(DayIdx{start}, DayIdx{end}).value(); }
+Interval minutes(int start, int end) {
+    return Interval::create(Minute{start}, Minute{end}).value();
+}
 constexpr int hm(int hour, int minute = 0) { return hour * 60 + minute; }
 
 std::vector<DayIdx> day_list(const std::vector<int>& values) {
@@ -118,14 +121,10 @@ TEST(ProductionCalendarExample, GivesEachDayItsCapacityInMinutes) {
 
 TEST(ProductionCalendarExample, GivesEachWorkingDayItsHours) {
     const ProductionCalendar calendar = make_calendar(example_spec());
-    EXPECT_EQ(calendar.windows_for_day(DayIdx{0}),
-              (std::vector<MinuteWindow>{minutes(hm(7), hm(17))}));
-    EXPECT_EQ(calendar.windows_for_day(DayIdx{3}),
-              (std::vector<MinuteWindow>{minutes(hm(8), hm(16))}));
-    EXPECT_EQ(calendar.windows_for_day(DayIdx{4}),
-              (std::vector<MinuteWindow>{minutes(hm(8), hm(13))}));
-    EXPECT_EQ(calendar.windows_for_day(DayIdx{5}),
-              (std::vector<MinuteWindow>{minutes(hm(9), hm(15))}));
+    EXPECT_EQ(calendar.windows_for_day(DayIdx{0}), (std::vector<Interval>{minutes(hm(7), hm(17))}));
+    EXPECT_EQ(calendar.windows_for_day(DayIdx{3}), (std::vector<Interval>{minutes(hm(8), hm(16))}));
+    EXPECT_EQ(calendar.windows_for_day(DayIdx{4}), (std::vector<Interval>{minutes(hm(8), hm(13))}));
+    EXPECT_EQ(calendar.windows_for_day(DayIdx{5}), (std::vector<Interval>{minutes(hm(9), hm(15))}));
     EXPECT_TRUE(calendar.windows_for_day(DayIdx{2}).empty());
     EXPECT_TRUE(calendar.windows_for_day(DayIdx{6}).empty());
 }
@@ -199,7 +198,7 @@ TEST(ProductionCalendarCreate, StoresListsInCanonicalOrder) {
     const ProductionCalendar calendar = make_calendar(std::move(spec));
     EXPECT_EQ(calendar.weekly_hours()[0].weekday, Weekday::Monday);
     EXPECT_EQ(calendar.weekly_hours()[1].weekday, Weekday::Friday);
-    EXPECT_EQ(calendar.non_working_dates(), (std::vector<DayInterval>{days(1, 5), days(10, 12)}));
+    EXPECT_EQ(calendar.non_working_dates(), (std::vector<DayRange>{days(1, 5), days(10, 12)}));
     EXPECT_EQ(calendar.exceptional_working_days()[0].day, DayIdx{6});
     EXPECT_EQ(calendar.exceptional_working_days()[1].day, DayIdx{9});
     EXPECT_EQ(calendar.meal_breaks()[0].earliest_start, hm(12));
@@ -240,8 +239,7 @@ TEST(ProductionCalendarExceptions, ExceptionalDateReplacesTheHoursOfANormalWorki
     ProductionCalendar::Spec spec = weekdays_spec();
     spec.exceptional_working_days = {{DayIdx{1}, minutes(hm(6), hm(12))}};  // a Tuesday
     const ProductionCalendar calendar = make_calendar(std::move(spec));
-    EXPECT_EQ(calendar.windows_for_day(DayIdx{1}),
-              (std::vector<MinuteWindow>{minutes(hm(6), hm(12))}));
+    EXPECT_EQ(calendar.windows_for_day(DayIdx{1}), (std::vector<Interval>{minutes(hm(6), hm(12))}));
     EXPECT_EQ(calendar.day_capacity_minutes(DayIdx{1}), 360);
     EXPECT_EQ(calendar.day_capacity_minutes(DayIdx{8}), 600);  // next Tuesday unchanged
 }
@@ -344,8 +342,7 @@ TEST(ProductionCalendarMeals, DoNotCutTheWorkingWindow) {
     ProductionCalendar::Spec spec = weekdays_spec();
     spec.meal_breaks = {lunch()};
     const ProductionCalendar calendar = make_calendar(std::move(spec));
-    EXPECT_EQ(calendar.windows_for_day(DayIdx{0}),
-              (std::vector<MinuteWindow>{minutes(hm(8), hm(18))}));
+    EXPECT_EQ(calendar.windows_for_day(DayIdx{0}), (std::vector<Interval>{minutes(hm(8), hm(18))}));
 }
 
 TEST(ProductionCalendarMeals, ApplyToExceptionalDaysToo) {
@@ -425,19 +422,6 @@ TEST(ProductionCalendarListWorkingDays, RejectsAReversedOrInvalidRange) {
 
 // --- Invalid configurations -------------------------------------------------
 
-TEST(ProductionCalendarCreate, RejectsWeekdayHoursThatEndBeforeTheyStart) {
-    ProductionCalendar::Spec spec = example_spec();
-    spec.weekly_hours[0].hours = minutes(hm(17), hm(7));  // Monday
-    const Result<ProductionCalendar> result = ProductionCalendar::create(std::move(spec));
-    ASSERT_FALSE(result.ok());
-    EXPECT_EQ(result.status().code(), StatusCode::InvalidArgument);
-    EXPECT_EQ(result.status().message(),
-              "Monday working hours: end time is before start time; a window cannot cross "
-              "midnight (split it into one window per day)");
-    EXPECT_EQ(result.status().context().value_or(""),
-              "production calendar: weekday=Monday: start=1020, end=420");
-}
-
 TEST(ProductionCalendarCreate, RejectsWeekdayHoursThatEndWhenTheyStart) {
     ProductionCalendar::Spec spec = example_spec();
     spec.weekly_hours[3].hours = minutes(hm(8), hm(8));  // Friday
@@ -445,15 +429,6 @@ TEST(ProductionCalendarCreate, RejectsWeekdayHoursThatEndWhenTheyStart) {
     ASSERT_FALSE(result.ok());
     EXPECT_EQ(result.status().message(),
               "Friday working hours: end time equals start time; the window is empty");
-}
-
-TEST(ProductionCalendarCreate, RejectsWeekdayHoursOutsideTheDay) {
-    ProductionCalendar::Spec spec = example_spec();
-    spec.weekly_hours[1].hours = minutes(hm(7), 1500);  // Tuesday
-    const Result<ProductionCalendar> result = ProductionCalendar::create(std::move(spec));
-    ASSERT_FALSE(result.ok());
-    EXPECT_EQ(result.status().message(),
-              "Tuesday working hours: times must be between 0 and 1440 minutes");
 }
 
 TEST(ProductionCalendarCreate, AcceptsHoursRunningToMidnight) {
@@ -484,33 +459,11 @@ TEST(ProductionCalendarCreate, RejectsAnUnknownWeekday) {
               "weekday of day 0 must be Monday to Sunday");
 }
 
-TEST(ProductionCalendarCreate, RejectsExceptionalHoursThatEndBeforeTheyStart) {
-    ProductionCalendar::Spec spec = example_spec();
-    spec.exceptional_working_days = {{DayIdx{5}, minutes(hm(15), hm(9))}};
-    const Result<ProductionCalendar> result = ProductionCalendar::create(std::move(spec));
-    ASSERT_FALSE(result.ok());
-    EXPECT_EQ(result.status().message(),
-              "exceptional working hours on day 5: end time is before start time; a window "
-              "cannot cross midnight (split it into one window per day)");
-    EXPECT_EQ(result.status().context().value_or(""),
-              "production calendar: day=5: start=900, end=540");
-}
-
 TEST(ProductionCalendarCreate, RejectsAnInvalidExceptionalDay) {
     ProductionCalendar::Spec spec = example_spec();
     spec.exceptional_working_days = {{DayIdx{-2}, minutes(hm(9), hm(15))}};
     EXPECT_EQ(ProductionCalendar::create(std::move(spec)).status().message(),
               "exceptional working day must be a valid day");
-}
-
-TEST(ProductionCalendarCreate, RejectsAnInvalidNonWorkingRange) {
-    ProductionCalendar::Spec spec = example_spec();
-    spec.non_working_dates = {days(1, 3), days(9, 4)};
-    const Result<ProductionCalendar> result = ProductionCalendar::create(std::move(spec));
-    ASSERT_FALSE(result.ok());
-    EXPECT_EQ(result.status().message(),
-              "non-working date day range must satisfy 0 <= start <= end");
-    EXPECT_EQ(result.status().context().value_or(""), "production calendar: start=9, end=4");
 }
 
 TEST(ProductionCalendarCreate, RejectsMalformedMealBreaks) {

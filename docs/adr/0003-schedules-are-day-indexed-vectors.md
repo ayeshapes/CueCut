@@ -1,6 +1,6 @@
 # 0003. Schedules are stored as day-indexed vectors
 
-- **Status:** Accepted
+- **Status:** Accepted; the scene lookup and the type names are amended by [0010](0010-schedule-keeps-a-dense-reverse-index.md)
 - **Date:** 2026-11-22
 - **Tickets:** M0-01
 

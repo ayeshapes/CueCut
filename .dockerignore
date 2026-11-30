@@ -1,0 +1,16 @@
+# Keep the build context small and the layer cache stable: only what the Dockerfile COPYs
+# is needed (CMakeLists.txt, CMakePresets.json, vcpkg.json, engine, importer, api, cli, tests).
+.git
+.github
+build
+build-*
+cmake-build-*
+vcpkg_installed
+web
+docs
+tools
+**/node_modules
+**/.next
+**/__pycache__
+*.md
+!tests/fixtures/**/*.md

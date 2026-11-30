@@ -45,19 +45,20 @@ API, importer and CLI (which use the same `Status` and `Result<T>`).
 
 ## Pattern
 
-`cuecut/engine/scene_end.hpp` is the reference sample (to be replaced by real
-time types later):
+`add_minutes` in `cuecut/engine/time_model.hpp` is the reference sample: check the
+input, compute in a wider type so nothing wraps, and return a `Status` or a value.
+It never throws.
 
 ```cpp
-Result<std::int32_t> scene_end_minute(std::int32_t start_minute,
-                                      std::int32_t duration_minutes,
-                                      Logger& logger) noexcept {
-    const Status check = check_scene_times(start_minute, duration_minutes);
-    if (!check.ok()) {
-        if (logger.enabled(LogLevel::Debug)) logger.log(LogLevel::Debug, check.to_string());
-        return check;                       // failure: a Status
+Result<Minute> add_minutes(Minute from, std::int32_t delta) noexcept {
+    const std::int64_t sum = static_cast<std::int64_t>(from.value()) + delta;
+    if (!from.valid() || sum < 0 || sum > kMinutesPerDay) {
+        return Status::error(
+            StatusCode::InvalidArgument,
+            "minute arithmetic must start from a valid minute and stay within 0..1440",
+            "minute=" + std::to_string(from.value()) + ", delta=" + std::to_string(delta));
     }
-    return start_minute + duration_minutes; // success: a value
+    return Minute{static_cast<Minute::ValueType>(sum)};  // success: a value
 }
 ```
 

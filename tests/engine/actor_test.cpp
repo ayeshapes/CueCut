@@ -8,15 +8,15 @@
 
 using cuecut::engine::Actor;
 using cuecut::engine::DayIdx;
-using cuecut::engine::DayInterval;
+using cuecut::engine::DayRange;
 using cuecut::engine::Result;
 using cuecut::engine::StatusCode;
 
 namespace {
 
-DayInterval days(int start, int end) { return DayInterval{DayIdx{start}, DayIdx{end}}; }
+DayRange days(int start, int end) { return DayRange::create(DayIdx{start}, DayIdx{end}).value(); }
 
-Actor::Spec spec_with(std::vector<DayInterval> availability) {
+Actor::Spec spec_with(std::vector<DayRange> availability) {
     Actor::Spec spec;
     spec.external_id = "A-1";
     spec.availability = std::move(availability);
@@ -25,7 +25,7 @@ Actor::Spec spec_with(std::vector<DayInterval> availability) {
 
 Actor make_actor(Actor::Spec spec) { return Actor::create(std::move(spec)).value(); }
 
-Actor actor_available(std::vector<DayInterval> availability) {
+Actor actor_available(std::vector<DayRange> availability) {
     return make_actor(spec_with(std::move(availability)));
 }
 
@@ -76,13 +76,6 @@ TEST(ActorCreate, RejectsAnEmptyExternalId) {
     EXPECT_EQ(result.status().message(), "external id must not be empty");
 }
 
-TEST(ActorCreate, RejectsAnInvalidAvailabilityRange) {
-    const Result<Actor> result = Actor::create(spec_with({days(1, 3), days(8, 2)}));
-    ASSERT_FALSE(result.ok());
-    EXPECT_EQ(result.status().code(), StatusCode::InvalidArgument);
-    EXPECT_EQ(result.status().context().value_or(""), "actor A-1: start=8, end=2");
-}
-
 TEST(ActorCreate, RejectsAContractThatStopsBeforeItStarts) {
     Actor::Spec spec = spec_with({days(0, 10)});
     spec.contract_start = DayIdx{5};
@@ -117,11 +110,11 @@ TEST(ActorCreate, AcceptsAOneDayContract) {
 TEST(ActorAvailability, IsNormalizedFromOverlappingUnsortedInput) {
     const Actor actor = actor_available(
         {days(10, 12), days(1, 4), days(3, 6), days(6, 7), days(11, 15), days(20, 20)});
-    EXPECT_EQ(actor.availability(), (std::vector<DayInterval>{days(1, 7), days(10, 15)}));
+    EXPECT_EQ(actor.availability(), (std::vector<DayRange>{days(1, 7), days(10, 15)}));
 }
 
 TEST(ActorAvailability, IsUnchangedWhenAlreadyNormalized) {
-    const std::vector<DayInterval> normalized{days(1, 3), days(5, 9)};
+    const std::vector<DayRange> normalized{days(1, 3), days(5, 9)};
     EXPECT_EQ(actor_available(normalized).availability(), normalized);
 }
 

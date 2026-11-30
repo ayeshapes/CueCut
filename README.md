@@ -1,6 +1,6 @@
 # CueCut
 
-[![CI](https://github.com/OWNER/cuecut/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/cuecut/actions/workflows/ci.yml)
+[![CI](https://github.com/ayeshapes/cuecut/actions/workflows/ci.yml/badge.svg)](https://github.com/ayeshapes/cuecut/actions/workflows/ci.yml)
 
 CueCut is a production scheduling and optimization platform for film and TV.
 It builds shooting schedules from scenes, actors, locations, holds and company
@@ -63,10 +63,21 @@ Dependencies are declared in `vcpkg.json` and pinned to exact versions
 1.10.0, nlohmann/json 3.12.0, spdlog 1.17.0. To change a version, edit
 `overrides` in `vcpkg.json`; never use a floating version.
 
-Targets: `cuecut_engine` (static lib), `cuecut_importer` (lib), `cuecut_api`
+Targets: `cuecut_engine` (static lib), `cuecut_validator` (independent validator, links only the engine), `cuecut_importer` (lib), `cuecut_api`
 (exe), `cuecut_cli` (exe), `cuecut_tests` (test exe). Link direction is
 enforced by the targets: cli/api/importer/tests -> engine, never the reverse.
 The engine links only nlohmann/json.
+
+## Docker
+
+A `v*` tag publishes the CLI as a container image, `ghcr.io/ayeshapes/cuecut:<tag>` and `:latest`. The
+image entrypoint is `cuecut`, and `tests/fixtures` is at `/fixtures`:
+
+```
+docker run --rm ghcr.io/ayeshapes/cuecut:latest validate /fixtures/sample.json /fixtures/sample-schedule.json
+```
+
+Exit codes and the other commands: `cli/README.md`. Build it yourself with `docker build -t cuecut .`.
 
 ## Test
 

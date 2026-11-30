@@ -1,0 +1,15 @@
+{
+  "description": "S6 is shot on day 0, its dependency S5 on day 1.",
+  "constraint": "DEPS",
+  "calculation": [
+    "S5 is on day 1 and S6 on day 0. The dependency is on a later day than the scene: DEPS, one violation, on S6.",
+    "S5 (LOC1, A_FREE) on day 1 breaks nothing: LOC1 open, A_FREE available, no contract window. S6 on day 0 likewise.",
+    "S1 on day 0, S3, S4 on day 1, S2 on day 2 are as in known_good. Expected: DEPS on S6, once."
+  ],
+  "days": [
+    [ { "scene": "S1", "start": 540, "end": 600 }, { "scene": "S6", "start": 600, "end": 660 } ],
+    [ { "scene": "S3", "start": 540, "end": 600 }, { "scene": "S4", "start": 600, "end": 660 }, { "scene": "S5", "start": 660, "end": 720 } ],
+    [ { "scene": "S2", "start": 540, "end": 600 } ]
+  ],
+  "expected": [ { "tag": "DEPS", "scene": "S6" } ]
+}

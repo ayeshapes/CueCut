@@ -3,8 +3,8 @@
 #include <string>
 #include <vector>
 
-#include "cuecut/engine/day_interval.hpp"
 #include "cuecut/engine/result.hpp"
+#include "cuecut/engine/time_model.hpp"
 
 namespace cuecut::engine {
 
@@ -21,24 +21,24 @@ class Crew {
 public:
     struct Spec {
         std::string external_id;
-        std::vector<DayInterval> availability;  // any order, may overlap; normalized by create()
-        std::string rate_card_ref;              // resolved later by the cost model; empty = none
+        std::vector<DayRange> availability;  // any order, may overlap; normalized by create()
+        std::string rate_card_ref;           // resolved later by the cost model; empty = none
     };
 
     // InvalidArgument when the id is empty or an availability range is invalid.
     [[nodiscard]] static Result<Crew> create(Spec spec) noexcept;
 
     [[nodiscard]] const std::string& external_id() const noexcept { return external_id_; }
-    [[nodiscard]] const std::vector<DayInterval>& availability() const noexcept {
+    [[nodiscard]] const std::vector<DayRange>& availability() const noexcept {
         return availability_;
     }
     [[nodiscard]] const std::string& rate_card_ref() const noexcept { return rate_card_ref_; }
 
 private:
-    Crew(Spec spec, std::vector<DayInterval> availability);
+    Crew(Spec spec, std::vector<DayRange> availability);
 
     std::string external_id_;
-    std::vector<DayInterval> availability_;
+    std::vector<DayRange> availability_;
     std::string rate_card_ref_;
 };
 

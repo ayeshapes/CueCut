@@ -47,7 +47,7 @@ Status check_daylight(const Location::Spec& spec) {
 
 }  // namespace
 
-Location::Location(Spec spec, std::vector<DayInterval> availability, PermitRules permit)
+Location::Location(Spec spec, std::vector<DayRange> availability, PermitRules permit)
     : external_id_(std::move(spec.external_id)),
       name_(std::move(spec.name)),
       address_(std::move(spec.address)),
@@ -68,41 +68,17 @@ Result<Location> Location::create(Spec spec) noexcept {
         return status;
     }
 
-    // Day ranges reuse the actor model's normalization, not a copy of it.
-    Result<std::vector<DayInterval>> availability = normalize_day_intervals(spec.availability);
-    if (!availability.ok()) {
-        return invalid_location(spec, "availability " + availability.status().message(),
-                                availability.status().context().value_or(""));
-    }
-    Result<std::vector<DayInterval>> dates = normalize_day_intervals(spec.permit.permitted_dates);
-    if (!dates.ok()) {
-        return invalid_location(spec, "permitted date " + dates.status().message(),
-                                dates.status().context().value_or(""));
-    }
-    // Check the windows here, rather than only in normalize_minute_windows, so
-    // the message says "permit time window" and names the offending one.
-    for (std::size_t i = 0; i < spec.permit.time_windows.size(); ++i) {
-        const Status status = check_minute_window(spec.permit.time_windows[i], "permit time window",
-                                                  /*allow_empty=*/true);
-        if (!status.ok()) {
-            return invalid_location(
-                spec, status.message(),
-                "time_windows[" + std::to_string(i) + "]: " + status.context().value_or(""));
-        }
-    }
-    Result<std::vector<MinuteWindow>> windows = normalize_minute_windows(spec.permit.time_windows);
-    if (!windows.ok()) {
-        return windows.status();  // unreachable: every window was checked above
-    }
-
-    PermitRules permit{std::move(dates).value(), std::move(windows).value()};
-    return Location{std::move(spec), std::move(availability).value(), std::move(permit)};
+    // Day ranges and intervals are valid by construction, so normalizing cannot fail.
+    std::vector<DayRange> availability = normalize_day_ranges(spec.availability);
+    PermitRules permit{normalize_day_ranges(spec.permit.permitted_dates),
+                       normalize_intervals(spec.permit.time_windows)};
+    return Location{std::move(spec), std::move(availability), std::move(permit)};
 }
 
 bool Location::is_available(DayIdx day) const noexcept { return contains_day(availability_, day); }
 
-bool Location::is_permitted(DayIdx day, MinuteWindow window) const noexcept {
-    if (!day.valid() || !window.valid() || window.empty()) {
+bool Location::is_permitted(DayIdx day, Interval window) const noexcept {
+    if (!day.valid() || window.empty()) {
         return false;
     }
     if (!permit_.permitted_dates.empty() && !contains_day(permit_.permitted_dates, day)) {
@@ -114,8 +90,8 @@ bool Location::is_permitted(DayIdx day, MinuteWindow window) const noexcept {
     // Windows are sorted and disjoint: the only candidate is the last one that
     // starts at or before the requested start.
     const auto after = std::upper_bound(
-        permit_.time_windows.begin(), permit_.time_windows.end(), window.start,
-        [](std::int32_t start, const MinuteWindow& candidate) { return start < candidate.start; });
+        permit_.time_windows.begin(), permit_.time_windows.end(), window.start(),
+        [](Minute start, const Interval& candidate) { return start < candidate.start(); });
     return after != permit_.time_windows.begin() && std::prev(after)->contains(window);
 }
 

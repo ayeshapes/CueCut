@@ -1,0 +1,16 @@
+{
+  "description": "S3 is shot after its actor's contract stopped. The actor is available that day.",
+  "constraint": "CONTRACT",
+  "calculation": [
+    "S3 (LOC1, A_STOP) moved to day 2. A_STOP's contract stops after day 1 (inclusive), so day 2 is outside it: CONTRACT, one violation.",
+    "A_STOP is available on every day: no AV-ACTOR. LOC1 is open on day 2: no AV-LOC.",
+    "S1, S5, S6 on day 0, S4 on day 1 (day 1 is A_START's first day), S2 on day 2 are as in known_good. S3 has no dependencies: no DEPS.",
+    "Expected: CONTRACT on S3, once."
+  ],
+  "days": [
+    [ { "scene": "S1", "start": 540, "end": 600 }, { "scene": "S5", "start": 600, "end": 660 }, { "scene": "S6", "start": 660, "end": 720 } ],
+    [ { "scene": "S4", "start": 540, "end": 600 } ],
+    [ { "scene": "S2", "start": 540, "end": 600 }, { "scene": "S3", "start": 600, "end": 660 } ]
+  ],
+  "expected": [ { "tag": "CONTRACT", "scene": "S3" } ]
+}

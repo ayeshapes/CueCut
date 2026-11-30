@@ -41,8 +41,7 @@ Status check_weekly_hours(const std::vector<WeekdayHours>& weekly_hours) {
             return invalid_calendar("weekday must not be listed twice", "weekday=" + name);
         }
         seen.push_back(entry.weekday);
-        const Status window =
-            check_minute_window(entry.hours, name + " working hours", /*allow_empty=*/false);
+        const Status window = check_not_empty(entry.hours, name + " working hours");
         if (!window.ok()) {
             return calendar_window_error(window, "weekday=" + name);
         }
@@ -51,7 +50,7 @@ Status check_weekly_hours(const std::vector<WeekdayHours>& weekly_hours) {
 }
 
 Status check_exceptional_days(const std::vector<ExceptionalWorkingDay>& days,
-                              const std::vector<DayInterval>& non_working) {
+                              const std::vector<DayRange>& non_working) {
     std::vector<DayIdx> seen;
     for (const ExceptionalWorkingDay& entry : days) {
         const std::string day = std::to_string(entry.day.value());
@@ -68,8 +67,8 @@ Status check_exceptional_days(const std::vector<ExceptionalWorkingDay>& days,
                 "exceptional working day is also a non-working date; remove it from one of them",
                 "day=" + day);
         }
-        const Status window = check_minute_window(
-            entry.hours, "exceptional working hours on day " + day, /*allow_empty=*/false);
+        const Status window =
+            check_not_empty(entry.hours, "exceptional working hours on day " + day);
         if (!window.ok()) {
             return calendar_window_error(window, "day=" + day);
         }
@@ -141,12 +140,12 @@ Status check_limits(const ProductionCalendar::Spec& spec) {
 // the rule documented on ProductionCalendar::day_capacity_minutes. `meals` is
 // already sorted, so the result does not depend on input order.
 std::int32_t taken_meal_minutes(const std::vector<MealBreak>& meals,
-                                const MinuteWindow& hours) noexcept {
-    std::int32_t cursor = hours.start;
+                                const Interval& hours) noexcept {
+    std::int32_t cursor = hours.start().value();
     std::int32_t total = 0;
     for (const MealBreak& meal : meals) {
         const std::int32_t start = std::max(meal.earliest_start, cursor);
-        if (start <= meal.latest_start && start + meal.length_minutes <= hours.end) {
+        if (start <= meal.latest_start && start + meal.length_minutes <= hours.end().value()) {
             cursor = start + meal.length_minutes;
             total += meal.length_minutes;
         }
@@ -177,7 +176,7 @@ std::string_view weekday_name(Weekday weekday) noexcept {
 }
 
 ProductionCalendar::ProductionCalendar(const Spec& spec, std::vector<WeekdayHours> weekly_hours,
-                                       std::vector<DayInterval> non_working_dates,
+                                       std::vector<DayRange> non_working_dates,
                                        std::vector<ExceptionalWorkingDay> exceptional_working_days,
                                        std::vector<MealBreak> meal_breaks)
     : day_zero_weekday_(spec.day_zero_weekday),
@@ -199,12 +198,9 @@ Result<ProductionCalendar> ProductionCalendar::create(Spec spec) noexcept {
     if (Status status = check_weekly_hours(spec.weekly_hours); !status.ok()) {
         return status;
     }
-    Result<std::vector<DayInterval>> non_working = normalize_day_intervals(spec.non_working_dates);
-    if (!non_working.ok()) {
-        return invalid_calendar("non-working date " + non_working.status().message(),
-                                non_working.status().context().value_or(""));
-    }
-    if (Status status = check_exceptional_days(spec.exceptional_working_days, non_working.value());
+    // A DayRange is valid by construction, so normalizing cannot fail.
+    std::vector<DayRange> non_working = normalize_day_ranges(spec.non_working_dates);
+    if (Status status = check_exceptional_days(spec.exceptional_working_days, non_working);
         !status.ok()) {
         return status;
     }
@@ -230,7 +226,7 @@ Result<ProductionCalendar> ProductionCalendar::create(Spec spec) noexcept {
                std::tie(b.earliest_start, b.latest_start, b.length_minutes);
     });
 
-    return ProductionCalendar{spec, std::move(weekly), std::move(non_working).value(),
+    return ProductionCalendar{spec, std::move(weekly), std::move(non_working),
                               std::move(exceptional), std::move(meals)};
 }
 
@@ -244,7 +240,7 @@ std::optional<Weekday> ProductionCalendar::weekday_of(DayIdx day) const noexcept
     return static_cast<Weekday>(index);
 }
 
-std::optional<MinuteWindow> ProductionCalendar::hours_for_day(DayIdx day) const noexcept {
+std::optional<Interval> ProductionCalendar::hours_for_day(DayIdx day) const noexcept {
     if (!day.valid() || contains_day(non_working_dates_, day)) {
         return std::nullopt;
     }
@@ -271,8 +267,8 @@ bool ProductionCalendar::is_working_day(DayIdx day) const noexcept {
     return hours_for_day(day).has_value();
 }
 
-std::vector<MinuteWindow> ProductionCalendar::windows_for_day(DayIdx day) const {
-    const std::optional<MinuteWindow> hours = hours_for_day(day);
+std::vector<Interval> ProductionCalendar::windows_for_day(DayIdx day) const {
+    const std::optional<Interval> hours = hours_for_day(day);
     if (!hours.has_value()) {
         return {};
     }
@@ -280,12 +276,12 @@ std::vector<MinuteWindow> ProductionCalendar::windows_for_day(DayIdx day) const 
 }
 
 std::int32_t ProductionCalendar::meal_minutes_for_day(DayIdx day) const noexcept {
-    const std::optional<MinuteWindow> hours = hours_for_day(day);
+    const std::optional<Interval> hours = hours_for_day(day);
     return hours.has_value() ? taken_meal_minutes(meal_breaks_, *hours) : 0;
 }
 
 std::int32_t ProductionCalendar::day_capacity_minutes(DayIdx day) const noexcept {
-    const std::optional<MinuteWindow> hours = hours_for_day(day);
+    const std::optional<Interval> hours = hours_for_day(day);
     if (!hours.has_value()) {
         return 0;
     }
