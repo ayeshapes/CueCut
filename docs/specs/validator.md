@@ -21,7 +21,9 @@ Result<std::vector<Violation>> validate(const ProblemInstance&, const Constraint
   that is not before the scene.
 - **Order is fixed:** unplaced scenes (scene order), then each hard constraint in the set's order;
   within one constraint day by day and slot by slot (availability, contract) or scene by scene
-  (dependencies). Same input, same output.
+  (dependencies), day by day (daily hour limit), actor by actor and then day by day (turnaround), or
+  day by day and slot by slot (daylight, permit).
+  Same input, same output.
 
 ## What it checks
 
@@ -31,9 +33,38 @@ Result<std::vector<Violation>> validate(const ProblemInstance&, const Constraint
 | set's tag, `Availability` / Location | M4-15 | the scene's location is not available on its day |
 | set's tag, `ContractWindow` | M4-15 | an actor is before the contract start or after the stop (both inclusive) |
 | set's tag, `Dependencies` | M4-19 | a placed dependency is on a later day, or the same day at an equal or later slot |
+| set's tag, `DailyHourLimit` | this spec, constraints.md | a shooting day's work (scene durations, setup per location visit, transitions, meals) is more than the calendar's regular day plus overtime allow; or a shooting day on a day the calendar does not work |
+| set's tag, `Turnaround` | this spec, constraints.md | an actor's rest between their wrap on one working day and their call on their next working day is shorter than the calendar's minimum turnaround (0: no rule) |
+| set's tag, `DaylightWindow` | this spec, constraints.md | a slot starts before sunrise + the rule's first offset or ends after sunset - its second offset, for the scene's own rule or its location's; or a scene with a rule is on a day the calendar has no sunrise and sunset for |
+| set's tag, `PermitRestrictions` | this spec, constraints.md | a slot is on a day its location's permit does not allow, or not inside one permitted time window (an empty list restricts nothing) |
 | `cuecut:unplaced` | M4-14 rule 2 | a scene of the instance is not in the schedule |
 
 An unplaced predecessor is reported as unplaced and not also as a dependency breach.
+
+The daily hour limit is a rule about a day, not a scene: one violation for each day over the limit,
+carried by the scene at which the running total, counted in running order, first passes what the day
+allows (or by the day's first scene when the calendar does not work that day). The sum and the limit
+are defined in [constraints.md](constraints.md#daily-hour-limit-rule); the check is written again in
+`validator.cpp` from that definition and does not call the evaluator. Company-move time is not in the
+sum yet (constraints.md, choice 8).
+
+Turnaround is a rule about an actor's consecutive working days: one violation for each pair that is
+too short, on the scene that holds the later call (the actor's earliest start that day). The wrap is
+the latest end and the call the earliest start of the actor's scenes of a day; the rest is
+`(later day - earlier day) x 1440 + call - wrap`. A scene with several short actors gives one
+violation for each, actor by actor. The definition is in
+[constraints.md](constraints.md#turnaround-rule); the check is written again in `validator.cpp` and
+does not call the evaluator.
+
+Daylight is a rule about a slot: for each slot, the scene's own rule first and then its location's,
+one violation for each rule that is broken, or one violation when the day has no sunrise and sunset
+and the scene has a rule. Permit is a rule about a slot too: one violation, naming the day when the
+day is not permitted and the hours (with touching windows joined) when it is. Both are defined in
+[constraints.md](constraints.md#daylight-window-rule) and
+[constraints.md](constraints.md#permit-rule); each check is written again in `validator.cpp` from
+that definition and does not call the evaluator. The validator reads only the calendar's
+`daylight_for_day`, the scene's and location's `daylight`, and the location's `permit()` lists, not
+`Location::is_permitted`.
 
 ## Explanation text (ticket M4-29)
 
@@ -59,6 +90,13 @@ Rules for every message:
 | actor outside the contract | Scene SC is on day 3, but actor A2 is not under contract that day. |
 | dependency, same day, wrong order | Scene SB is shot before scene SA on day 1, but SB needs SA to be shot first. |
 | dependency on a later day | Scene SB is on day 1, but it needs scene SA to be shot first, and SA is not shot until day 3. |
+| day over the limit | Scene SE is on day 1, and with it the day's work takes 360 minutes, but at most 330 minutes are allowed. |
+| day the calendar does not work | Scene SE is on day 5, but the company does not work that day. |
+| turnaround too short | Scene SD is on day 2, but actor A1 wraps on day 1 and has only 600 minutes of rest before this call, and at least 660 minutes are required. |
+| outside the daylight rule | Scene SD is on day 1 from 06:10 to 07:10, but its daylight rule allows it only from 06:30 to 19:00. (a location's rule: "the daylight rule of location L2"; no time left: "leaves no time that day") |
+| no sunrise data | Scene SD is on day 3 and has a daylight rule, but the calendar has no sunrise and sunset for that day. |
+| day not permitted | Scene SD is on day 3, but the permit for location L2 does not allow shooting that day. |
+| hours not permitted | Scene SD is on day 1 from 06:10 to 07:10, but the permit for location L2 allows shooting only from 08:00 to 12:00 and from 13:00 to 17:00. |
 | scene not placed | Scene SC is not scheduled on any day. |
 
 With a display name the actor or location is named by it, in place of "actor A1" or "location L2":
@@ -70,8 +108,8 @@ use it (golden tests for both forms); the one call site that fills it is marked
 `TODO(M4-29)` in `validator.cpp`.
 
 **A new hard constraint gets its template in the same ticket as its check.** Types without a check
-(`FixedDateAndLocks`, `DailyHourLimit`, `Turnaround`, `DaylightWindow`, `PermitRestrictions`,
-`EquipmentCapacity`) are refused by `validate`, so no violation can exist without a template. No
+(`FixedDateAndLocks`, `EquipmentCapacity`) are refused by
+`validate`, so no violation can exist without a template. No
 template is written for them today; each has its own `TODO(M4-29)` at the end of `explain.cpp`. Add
 the function and its golden test in `explain_test.cpp`, then read the sentence aloud: if it needs a
 developer to interpret it, rewrite it.
@@ -90,8 +128,10 @@ cuecut validate <instance.json> <schedule.json> [--format text|json]
 two files, loads the instance with the engine's loader, places the schedule file's scenes, and prints
 what `validate` returns. It contains no scheduling logic and no rule of its own: the judging is the
 validator's, the wording is `explain`'s. It judges by the standard hard-constraint set
-(`standard_constraints()`: actor availability, location availability, contract window, dependencies;
-tags `actor-availability`, `location-availability`, `contract-window`, `dependencies`).
+(`standard_constraints()`: actor availability, location availability, contract window, dependencies,
+daily hour limit, turnaround, daylight window, permit restrictions; tags `actor-availability`,
+`location-availability`, `contract-window`, `dependencies`, `daily-hour-limit`, `turnaround`,
+`daylight-window`, `permit-restrictions`).
 
 | Exit code | Meaning |
 |-----------|---------|
@@ -131,7 +171,8 @@ id, times in whole minutes. Other keys are ignored, so the violation-injection c
 ## Not covered yet
 
 Slot order by time and overlapping slots (`Schedule` stores them unchecked); `FixedDateAndLocks`,
-`DailyHourLimit`, `Turnaround`, `DaylightWindow`, `PermitRestrictions`, `EquipmentCapacity`. Each
+`EquipmentCapacity`; company-move time in
+the daily hour limit. Each
 arrives with its own ticket and its own check here, written from the rule and not from the search's.
 
 ## The boundary
@@ -162,7 +203,7 @@ The validator may use the engine's **data model** and nothing else of the engine
    and expects failure) and the `validator boundary` CI job, which needs no build.
 
 `hard_constraint.hpp` (ADR 0007) is on the forbidden side on purpose: it is the interface the search
-uses (`can_place`). The validator re-implements the four rules instead of calling it. Only a test
+uses (`can_place`). The validator re-implements the six rules instead of calling it. Only a test
 (`ValidatorAgreement`) includes it, as an oracle: on all 2,520 complete schedules of the test problem
 both must name the same violated tags.
 
@@ -180,7 +221,12 @@ For every constraint the validator checks, there is a hand-written schedule brok
 way, and a known good one. `tests/validator/violation_injection_test.cpp` runs them; the data is in
 `tests/fixtures/violations/`:
 
-- `instance.json`: the problem all cases share (3 days, 2 locations, 4 actors, 6 scenes S1 to S6).
+- `instance.json`: the problem all cases share (3 days, 2 locations, 4 actors, 6 scenes S1 to S6;
+  sunrise 360 and sunset 1200 every day, S4 with a daylight rule {180, 0} (window 540..1200), and
+  LOC2 with a permit of one window 540..1380, both added for `DAYLIGHT` and `PERMIT` without
+  moving any other case: every slot the older cases give S4 and S2 is inside them;
+  a calendar that works Monday to Wednesday 540..840 with overtime limit 30 and transition 15, so a
+  day allows 330 minutes; minimum turnaround 660).
   It is separate from the instance in `validator_fixture.cpp` because that one cannot isolate each
   constraint (an actor-availability breach there always also breaks a dependency or a contract).
   Scene indices follow the order of `"scenes"`. Constraint set: `make_constraints()`.
@@ -196,6 +242,10 @@ way, and a known good one. `tests/validator/violation_injection_test.cpp` runs t
 | `contract_window_both_sides.json` | `CONTRACT` | `CONTRACT/S4`, `CONTRACT/S3` (day order, not scene order) |
 | `dependencies_same_day.json` | `DEPS` | `DEPS/S6` |
 | `dependencies_later_day.json` | `DEPS` | `DEPS/S6` |
+| `daily_hour_limit.json` | `DLIMIT` | `DLIMIT/S2` (360 minutes of work against 330 allowed) |
+| `turnaround.json` | `TURN` | `TURN/S5` (600 minutes of rest against 660 required) |
+| `daylight_window.json` | `DAYLIGHT` | `DAYLIGHT/S4` (starts at 480, the rule opens at 540) |
+| `permit_restrictions.json` | `PERMIT` | `PERMIT/S2` (ends at 1440, the permit closes at 1380) |
 | `unplaced_scene.json` | `cuecut:unplaced` | `cuecut:unplaced/S2` |
 
 ### Case file format

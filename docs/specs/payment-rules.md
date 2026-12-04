@@ -284,7 +284,11 @@ exist only in tests, including adding one to a registry that is already in use.
    scenes, and since M4-05 the actor's contract window, but no dates, so a rule that needs weekdays,
    holidays or the production calendar needs `ActorWork` extended. That is a deliberate later
    change, not something a rule can work around.
-6. **Building `ActorWork` from a schedule is not part of the rules.** The caller fills
-   `scene_times` from the schedule's slots (`Slot::start_minute`, `end_minute`) and the scene's
-   actors, `days_held` from the drop-and-pickup costing, and the contract window from the actor's
-   `contract_start` and `contract_stop`. Until that assembly exists, only the tests build it.
+6. **Building `ActorWork` from a schedule is not part of the rules.** The evaluator
+   (`cost_evaluator.hpp`, M4-10, [cost-model.md](cost-model.md#full-schedule-cost-cost_evaluatorhpp))
+   fills `scene_times` from the schedule's slots (`Slot::start_minute`, `end_minute`, sorted by
+   start) and the scene's actors, `days_held` from the drop-and-pickup costing, and the contract
+   window from the actor's `contract_start` and `contract_stop`, then prices the working-day config
+   and the `actor_hold` config separately. It knows two rule types by name, `hourly` and
+   `hourly_overtime`, as the ones that price overtime themselves, and refuses any other working
+   rule that returns an `OVERTIME` line for an actor whose overtime the calendar prices.

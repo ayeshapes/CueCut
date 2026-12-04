@@ -1,0 +1,53 @@
+{
+  "description": "S4 has a daylight rule that opens at 09:00 and is shot from 08:00 to 09:00 on day 1: it starts 60 minutes before its window.",
+  "constraint": "DAYLIGHT",
+  "calculation": [
+    "The calendar's sunrise is 360 and sunset 1200 on every day. S4 has the rule {180 after sunrise, 0 before sunset}, so its window is 360 + 180 = 540 to 1200 - 0 = 1200 (09:00 to 20:00).",
+    "S4 is on day 1 (index 1) at 480..540. It starts at 480 < 540: DAYLIGHT, one violation, on S4. (Ending at 540 would be fine: only the start is outside.) No other scene has a rule and LOC1 and LOC2 have none, so nothing else is judged.",
+    "The rest is the known good schedule with S4 moved first on day 1. A_START works only once, S4 is inside its contract (starts day 1) and LOC1 is open, so no AV-ACTOR, CONTRACT or AV-LOC. Day 1 work: 2 x 60 + 1 x 15 = 135 minutes, at most 330, so no DLIMIT. No other actor has two days close together that matter: A_FREE wraps at 720 on day 0 and is not called on day 1, so no TURN. S2 stays at 540..600 on day 2, inside LOC2's permitted 540..1380, so no PERMIT. Expected: DAYLIGHT on S4, once."
+  ],
+  "days": [
+    [
+      {
+        "scene": "S1",
+        "start": 540,
+        "end": 600
+      },
+      {
+        "scene": "S5",
+        "start": 600,
+        "end": 660
+      },
+      {
+        "scene": "S6",
+        "start": 660,
+        "end": 720
+      }
+    ],
+    [
+      {
+        "scene": "S4",
+        "start": 480,
+        "end": 540
+      },
+      {
+        "scene": "S3",
+        "start": 540,
+        "end": 600
+      }
+    ],
+    [
+      {
+        "scene": "S2",
+        "start": 540,
+        "end": 600
+      }
+    ]
+  ],
+  "expected": [
+    {
+      "tag": "DAYLIGHT",
+      "scene": "S4"
+    }
+  ]
+}

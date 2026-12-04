@@ -10,6 +10,7 @@
 #include <vector>
 
 using cuecut::engine::DayIdx;
+using cuecut::engine::DaylightPeriod;
 using cuecut::engine::DayRange;
 using cuecut::engine::ExceptionalWorkingDay;
 using cuecut::engine::Interval;
@@ -519,4 +520,133 @@ TEST(ProductionCalendarCreate, RejectsALimitOrBufferOutsideItsRange) {
     transition.buffers.transition_minutes = 5000;
     EXPECT_EQ(create_error_message(std::move(transition)),
               "transition buffer must be between 0 and 1440 minutes");
+}
+
+// --- Sunrise and sunset (daylight periods) ---------------------------------
+
+namespace {
+
+DaylightPeriod period(int first_day, int end_day, int sunrise, int sunset) {
+    return DaylightPeriod{days(first_day, end_day), minutes(sunrise, sunset)};
+}
+
+// Two adjacent periods, written out of order on purpose.
+//   days 0..9   sunrise 06:00 (360), sunset 20:00 (1200)
+//   days 10..19 sunrise 06:30 (390), sunset 19:30 (1170)
+ProductionCalendar::Spec daylight_spec() {
+    ProductionCalendar::Spec spec = example_spec();
+    spec.daylight_periods = {period(10, 20, 390, 1170), period(0, 10, 360, 1200)};
+    return spec;
+}
+
+std::string overlap_error(std::vector<DaylightPeriod> periods) {
+    ProductionCalendar::Spec spec = example_spec();
+    spec.daylight_periods = std::move(periods);
+    return create_error_message(std::move(spec));
+}
+
+}  // namespace
+
+TEST(ProductionCalendarDaylight, HasNoDaylightByDefault) {
+    const ProductionCalendar calendar = make_calendar(example_spec());
+    EXPECT_TRUE(calendar.daylight_periods().empty());
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{0}), std::nullopt);
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{1000}), std::nullopt);
+}
+
+TEST(ProductionCalendarDaylight, LooksUpTheIntervalOfADay) {
+    const ProductionCalendar calendar = make_calendar(daylight_spec());
+    // Day 4 is inside days 0..9: [360, 1200) = 06:00 to 20:00.
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{4}), minutes(360, 1200));
+    // Day 15 is inside days 10..19: [390, 1170) = 06:30 to 19:30.
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{15}), minutes(390, 1170));
+}
+
+TEST(ProductionCalendarDaylight, RangeEndsAreHalfOpen) {
+    const ProductionCalendar calendar = make_calendar(daylight_spec());
+    // [0, 10) holds days 0 and 9 but not 10; [10, 20) holds 10 and 19 but not 20.
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{0}), minutes(360, 1200));
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{9}), minutes(360, 1200));
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{10}), minutes(390, 1170));
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{19}), minutes(390, 1170));
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{20}), std::nullopt);
+}
+
+TEST(ProductionCalendarDaylight, GivesNothingForADayInAGapOrInvalid) {
+    ProductionCalendar::Spec spec = example_spec();
+    spec.daylight_periods = {period(0, 5, 360, 1200), period(7, 9, 400, 1100)};
+    const ProductionCalendar calendar = make_calendar(std::move(spec));
+    // Days 5 and 6 fall between [0, 5) and [7, 9); day 9 is the end of the last one.
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{4}), minutes(360, 1200));
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{5}), std::nullopt);
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{6}), std::nullopt);
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{7}), minutes(400, 1100));
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{9}), std::nullopt);
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{-1}), std::nullopt);
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{}), std::nullopt);
+}
+
+TEST(ProductionCalendarDaylight, AppliesToNonWorkingDaysToo) {
+    // Day 2 is a Wednesday, which the example calendar does not work; the sun still rises.
+    const ProductionCalendar calendar = make_calendar(daylight_spec());
+    ASSERT_FALSE(calendar.is_working_day(DayIdx{2}));
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{2}), minutes(360, 1200));
+}
+
+TEST(ProductionCalendarDaylight, KeepsThePeriodsSortedByFirstDay) {
+    const ProductionCalendar calendar = make_calendar(daylight_spec());
+    ASSERT_EQ(calendar.daylight_periods().size(), 2U);
+    EXPECT_EQ(calendar.daylight_periods()[0].days, days(0, 10));
+    EXPECT_EQ(calendar.daylight_periods()[1].days, days(10, 20));
+}
+
+TEST(ProductionCalendarDaylight, AcceptsTheWholeDayAndTheShortestDay) {
+    ProductionCalendar::Spec spec = example_spec();
+    // [0, 1440): sunrise exactly 0, sunset exactly 1440, both at their limits.
+    // [1439, 1440): one minute of light, sunrise = sunset - 1.
+    spec.daylight_periods = {period(0, 1, 0, 1440), period(1, 2, 1439, 1440)};
+    const ProductionCalendar calendar = make_calendar(std::move(spec));
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{0}), minutes(0, 1440));
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{1}), minutes(1439, 1440));
+}
+
+TEST(ProductionCalendarDaylight, RejectsSunriseEqualToSunset) {
+    EXPECT_EQ(overlap_error({period(0, 5, 720, 720)}),
+              "daylight on days 0 to 5: end time equals start time; the window is empty");
+}
+
+TEST(ProductionCalendarDaylight, RejectsAnEmptyDayRange) {
+    EXPECT_EQ(overlap_error({period(3, 3, 360, 1200)}),
+              "daylight period must cover at least one day");
+}
+
+TEST(ProductionCalendarDaylight, RejectsOverlappingRanges) {
+    // [0, 10) and [9, 12) share day 9.
+    EXPECT_EQ(overlap_error({period(0, 10, 360, 1200), period(9, 12, 360, 1200)}),
+              "daylight periods must not overlap");
+    // The same, given in the other order.
+    EXPECT_EQ(overlap_error({period(9, 12, 360, 1200), period(0, 10, 360, 1200)}),
+              "daylight periods must not overlap");
+    // The same range twice, even with the same hours.
+    EXPECT_EQ(overlap_error({period(0, 10, 360, 1200), period(0, 10, 360, 1200)}),
+              "daylight periods must not overlap");
+    // [0, 20) swallows [5, 6), and a third range after it does not hide the overlap.
+    EXPECT_EQ(overlap_error(
+                  {period(0, 20, 360, 1200), period(5, 6, 400, 1000), period(30, 31, 400, 1000)}),
+              "daylight periods must not overlap");
+}
+
+TEST(ProductionCalendarDaylight, AcceptsRangesThatOnlyTouch) {
+    // [0, 10) ends where [10, 12) starts: no shared day.
+    EXPECT_EQ(overlap_error({period(0, 10, 360, 1200), period(10, 12, 360, 1200)}), "<no error>");
+}
+
+TEST(ProductionCalendarDaylight, OverlapErrorNamesBothRanges) {
+    ProductionCalendar::Spec spec = example_spec();
+    spec.daylight_periods = {period(0, 10, 360, 1200), period(9, 12, 360, 1200)};
+    const Result<ProductionCalendar> result = ProductionCalendar::create(std::move(spec));
+    ASSERT_FALSE(result.ok());
+    EXPECT_EQ(result.status().code(), StatusCode::InvalidArgument);
+    EXPECT_EQ(result.status().context().value_or(""),
+              "production calendar: days 0 to 10 and days 9 to 12");
 }

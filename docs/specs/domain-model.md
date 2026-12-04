@@ -193,8 +193,10 @@ problem-level validation ([problem-instance.md](problem-instance.md)).
 
 `DaylightWindow{minutes_after_sunrise, minutes_before_sunset}`: the scene may
 start no earlier than sunrise + the first offset and must end no later than
-sunset - the second. Sunrise and sunset come from calendar data in a later
-ticket; this type only carries the rule.
+sunset - the second. Sunrise and sunset come from the production calendar
+(`daylight_periods`, `ProductionCalendar::daylight_for_day`, see
+[Sunrise and sunset](#sunrise-and-sunset)); this type only carries the rule.
+Applying the rule is the `DaylightWindow` constraint (docs/specs/constraints.md).
 
 ### Page counts (`page_count.hpp`)
 
@@ -345,11 +347,12 @@ When the company works. Built with `ProductionCalendar::create(Spec)`.
 | `overtime_limit_minutes` | minutes allowed past a day's regular end, `0..1440` |
 | `min_turnaround_minutes` | minimum rest between two working days, `0..1440` |
 | `buffers` | `setup_minutes` (assumed for a location that states none) and `transition_minutes`, each `0..1440` |
+| `daylight_periods` | optional list of `DaylightPeriod{days, daylight}`: sunrise and sunset for a day range (see "Sunrise and sunset") |
 
 Queries: `is_working_day(day)`, `day_capacity_minutes(day)`,
-`windows_for_day(day)`, `list_working_days(from, to)`, plus `weekday_of(day)` and
-`meal_minutes_for_day(day)`. Invalid days are never working days (capacity 0, no
-windows).
+`windows_for_day(day)`, `list_working_days(from, to)`, plus `weekday_of(day)`,
+`meal_minutes_for_day(day)` and `daylight_for_day(day)`. Invalid days are never working days
+(capacity 0, no windows).
 
 ### Which days work
 
@@ -363,6 +366,8 @@ precedence rule.
 
 `day_capacity_minutes` = the day's hours, minus the meal breaks taken that day,
 capped by `max_daily_working_minutes` when set. Overtime is not included.
+Overtime is measured against capacity plus the meals taken that day, and a day may not run past
+that plus `overtime_limit_minutes` (see [cost-model.md](cost-model.md#overtime-overtimehpp)).
 
 A meal is **taken** on a day when it fits: some start in its start window that is
 no earlier than the day's start and the previous meal's end, with the meal ending
@@ -385,12 +390,34 @@ never negative.
 4. **No window crosses midnight.** Hours with end before start are rejected (the
    message says so), as are empty hours and times outside `0..1440`. Night shoots
    are out of scope for the MVP.
-5. **Carried data.** `overtime_limit_minutes`, `min_turnaround_minutes` and
-   `buffers` are validated and stored for the scheduler and validator in later
-   tickets; no calendar query uses them. `max_daily_working_minutes` does limit
-   `day_capacity_minutes`.
+5. **Carried data.** `min_turnaround_minutes` and `buffers` are validated and stored
+   for the scheduler and validator in later tickets; no calendar query uses them.
+   `max_daily_working_minutes` does limit `day_capacity_minutes`.
+   `overtime_limit_minutes` is used by `compute_day_overtime` (`overtime.hpp`, M4-09), which
+   reads it as the most overtime a day may have; no calendar query uses it either.
 6. **An empty configuration is valid** (no working days), because exceptional days
    alone can define a calendar.
+
+### Sunrise and sunset
+
+`daylight_periods` is a list of `DaylightPeriod{DayRange days, Interval daylight}`. `daylight` is
+`[sunrise, sunset)` in minutes of the day, so `0 <= sunrise < sunset <= 1440` (a non-empty
+`Interval`). The engine cannot compute the sun (no dates, no latitude; ADR 0002), so the boundary
+supplies the table ([ADR 0019](../adr/0019-sunrise-and-sunset-are-day-range-periods-in-the-production-calendar.md)).
+
+`daylight_for_day(day)` returns the interval of the period that covers `day`, or nothing when none
+does or `day` is invalid. It does not depend on whether the company works that day. **Nothing means
+"no data"**, not "light all day".
+
+`create` rejects (`InvalidArgument`): a period with no days, a period whose sunrise is not before its
+sunset, and two periods that share a day (the message names both ranges). Periods may be given in any
+order and may touch; `daylight_periods()` returns them sorted by first day. The default is no
+periods, so a calendar built without them behaves exactly as before.
+
+Worked values (tests `ProductionCalendarDaylight.*`): periods `[0, 10)` with sunrise 06:00 and sunset
+20:00, and `[10, 20)` with 06:30 and 19:30. Day 9 gives `[360, 1200)`; day 10 gives `[390, 1170)`;
+day 19 gives `[390, 1170)`; day 20 gives nothing. `[0, 10)` and `[9, 12)` are rejected; `[0, 10)` and
+`[10, 12)` are accepted.
 
 ### Example (used by the tests)
 

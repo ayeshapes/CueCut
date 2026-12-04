@@ -1,9 +1,21 @@
 {
   "day_count": 3,
-  "production_calendar": { "day_zero_weekday": "MONDAY" },
+  "production_calendar": {
+    "day_zero_weekday": "MONDAY",
+    "weekly_hours": [
+      { "weekday": "MONDAY", "start_minute": 540, "end_minute": 840 },
+      { "weekday": "TUESDAY", "start_minute": 540, "end_minute": 840 },
+      { "weekday": "WEDNESDAY", "start_minute": 540, "end_minute": 840 }
+    ],
+    "overtime_limit_minutes": 30,
+    "min_turnaround_minutes": 660,
+    "buffers": { "transition_minutes": 15 },
+    "daylight_periods": [ { "start_day": 0, "end_day": 3, "sunrise_minute": 360, "sunset_minute": 1200 } ]
+  },
   "locations": [
     { "id": "LOC1", "availability": [ { "start_day": 0, "end_day": 3 } ] },
-    { "id": "LOC2", "availability": [ { "start_day": 0, "end_day": 1 }, { "start_day": 2, "end_day": 3 } ] }
+    { "id": "LOC2", "availability": [ { "start_day": 0, "end_day": 1 }, { "start_day": 2, "end_day": 3 } ],
+      "permit": { "time_windows": [ { "start_minute": 540, "end_minute": 1380 } ] } }
   ],
   "actors": [
     { "id": "A_AVAIL", "availability": [ { "start_day": 0, "end_day": 1 }, { "start_day": 2, "end_day": 3 } ] },
@@ -19,7 +31,8 @@
     { "id": "S3", "location_id": "LOC1", "actor_ids": ["A_STOP"], "page_eighths": 8,
       "interior_exterior": "INTERIOR", "day_night": "DAY", "duration_minutes": 60, "priority": 1 },
     { "id": "S4", "location_id": "LOC1", "actor_ids": ["A_START"], "page_eighths": 8,
-      "interior_exterior": "INTERIOR", "day_night": "DAY", "duration_minutes": 60, "priority": 1 },
+      "interior_exterior": "INTERIOR", "day_night": "DAY", "duration_minutes": 60, "priority": 1,
+      "daylight": { "minutes_after_sunrise": 180, "minutes_before_sunset": 0 } },
     { "id": "S5", "location_id": "LOC1", "actor_ids": ["A_FREE"], "page_eighths": 8,
       "interior_exterior": "INTERIOR", "day_night": "DAY", "duration_minutes": 60, "priority": 1 },
     { "id": "S6", "location_id": "LOC1", "actor_ids": ["A_FREE"], "page_eighths": 8,

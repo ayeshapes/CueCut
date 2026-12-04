@@ -87,7 +87,8 @@ private:
 // or when no evaluator exists for it yet: a hard constraint that cannot be checked is an error,
 // never a constraint that is quietly left out. Evaluators exist for:
 //
-//   Availability (Actor and Location kinds), ContractWindow, Dependencies
+//   Availability (Actor and Location kinds), ContractWindow, Dependencies, DailyHourLimit,
+//   Turnaround, DaylightWindow, PermitRestrictions
 //
 // The other hard types (and Availability of Crew or Equipment) have none yet.
 [[nodiscard]] Result<std::unique_ptr<HardConstraint>> make_hard_constraint(

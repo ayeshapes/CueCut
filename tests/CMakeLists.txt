@@ -9,10 +9,13 @@ add_executable(cuecut_tests
     engine/actor_payment_rules_test.cpp
     engine/actor_test.cpp
     engine/civil_date_test.cpp
+    engine/company_moves_test.cpp
     engine/constraint_test.cpp
     engine/cost_breakdown_test.cpp
+    engine/cost_evaluator_test.cpp
     engine/crew_test.cpp
     engine/drop_and_pickup_test.cpp
+    engine/delta_evaluator_test.cpp
     engine/dynamic_bitset_test.cpp
     engine/equipment_test.cpp
     engine/graph_test.cpp
@@ -22,19 +25,24 @@ add_executable(cuecut_tests
     engine/ids_test.cpp
     engine/instance_json_test.cpp
     engine/library_name_test.cpp
+    engine/location_fees_test.cpp
     engine/location_test.cpp
     engine/lock_test.cpp
     engine/logger_test.cpp
     engine/money_test.cpp
+    engine/overtime_test.cpp
     engine/page_count_test.cpp
     engine/payment_rule_test.cpp
+    engine/preprocess_test.cpp
     engine/problem_instance_test.cpp
     engine/production_calendar_test.cpp
     engine/result_test.cpp
     engine/sample_fixture_test.cpp
     engine/scene_test.cpp
+    engine/schedule_move_test.cpp
     engine/schedule_test.cpp
     engine/shortest_path_test.cpp
+    engine/soft_constraint_test.cpp
     engine/travel_closure_test.cpp
     engine/status_test.cpp
     engine/time_model_test.cpp

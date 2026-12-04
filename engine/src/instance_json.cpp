@@ -266,10 +266,11 @@ std::optional<DaylightWindow> read_daylight(Errors& errors, const Object& parent
 
 std::optional<ProductionCalendar> read_calendar(Errors& errors, const json& value) {
     const std::string path = "production_calendar";
-    const Object object(errors, value, path,
-                        {"day_zero_weekday", "weekly_hours", "non_working_dates",
-                         "exceptional_working_days", "meal_breaks", "max_daily_working_minutes",
-                         "overtime_limit_minutes", "min_turnaround_minutes", "buffers"});
+    const Object object(
+        errors, value, path,
+        {"day_zero_weekday", "weekly_hours", "non_working_dates", "exceptional_working_days",
+         "meal_breaks", "max_daily_working_minutes", "overtime_limit_minutes",
+         "min_turnaround_minutes", "buffers", "daylight_periods"});
     ProductionCalendar::Spec spec;
     spec.day_zero_weekday = static_cast<Weekday>(object.choice("day_zero_weekday", kWeekdays));
     object.list_or_empty("weekly_hours", [&](const json& entry, const std::string& where) {
@@ -303,6 +304,26 @@ std::optional<ProductionCalendar> read_calendar(Errors& errors, const json& valu
         spec.meal_breaks.push_back({meal.integer("earliest_start_minute"),
                                     meal.integer("latest_start_minute"),
                                     meal.integer("length_minutes")});
+    });
+    object.list_or_empty("daylight_periods", [&](const json& entry, const std::string& where) {
+        const Object period(errors, entry, where,
+                            {"start_day", "end_day", "sunrise_minute", "sunset_minute"});
+        // Read in document order: function arguments have no defined evaluation order.
+        const DayIdx first{period.integer("start_day")};
+        const DayIdx end{period.integer("end_day")};
+        const std::int32_t sunrise = period.integer("sunrise_minute");
+        const std::int32_t sunset = period.integer("sunset_minute");
+        const Result<DayRange> days = DayRange::create(first, end);
+        if (!days.ok() || days.value().empty()) {
+            errors.invalid("day range must satisfy 0 <= start_day < end_day", where);
+            return;  // the document is rejected, so the period is never used
+        }
+        const std::string text =
+            "days " + std::to_string(first.value()) + " to " + std::to_string(end.value());
+        if (const std::optional<Interval> light =
+                calendar_hours(errors, "daylight on " + text, text, sunrise, sunset, path)) {
+            spec.daylight_periods.push_back({days.value(), *light});
+        }
     });
     spec.max_daily_working_minutes = object.optional_integer("max_daily_working_minutes");
     spec.overtime_limit_minutes = object.integer_or_zero("overtime_limit_minutes");
@@ -595,6 +616,12 @@ json calendar_json(const ProductionCalendar& calendar) {
         result["meal_breaks"].push_back({{"earliest_start_minute", meal.earliest_start},
                                          {"latest_start_minute", meal.latest_start},
                                          {"length_minutes", meal.length_minutes}});
+    }
+    for (const DaylightPeriod& period : calendar.daylight_periods()) {
+        result["daylight_periods"].push_back({{"start_day", period.days.start().value()},
+                                              {"end_day", period.days.end().value()},
+                                              {"sunrise_minute", period.daylight.start().value()},
+                                              {"sunset_minute", period.daylight.end().value()}});
     }
     if (calendar.max_daily_working_minutes().has_value()) {
         result["max_daily_working_minutes"] = *calendar.max_daily_working_minutes();

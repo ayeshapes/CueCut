@@ -4,8 +4,10 @@
 // production validator never includes the evaluators; only this test does.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <random>
 #include <set>
 #include <string>
 #include <utility>
@@ -89,4 +91,87 @@ TEST(ValidatorAgreement, MatchesTheEvaluatorsOnEveryCompleteSchedule) {
     // Neither everything nor nothing is good, so the comparison is not trivial.
     EXPECT_GT(counters.with_violations, 0U);
     EXPECT_LT(counters.with_violations, counters.schedules);
+}
+
+// The same comparison for DAYLIGHT, which the enumeration above cannot reach (it uses one fixed
+// time for every slot). A seeded walk over the daylight problem: each scene on a random day, at a
+// random position, at a random time near the edges of every window, so that both sides of each
+// boundary are met. Plain modulo on mt19937_64, so the walk is the same everywhere.
+TEST(ValidatorAgreement, MatchesTheDaylightEvaluatorOnRandomTimes) {
+    const ProblemInstance problem = make_daylight_problem();
+    const ConstraintSet constraints = make_daylight_constraints();
+    Result<HardConstraintRegistry> oracle = HardConstraintRegistry::from_constraints(constraints);
+    ASSERT_TRUE(oracle.ok()) << oracle.status().to_string();
+
+    std::mt19937_64 rng{20261206};
+    std::size_t violated = 0;
+    std::size_t satisfied = 0;
+    for (int round = 0; round < 2000; ++round) {
+        Schedule schedule = make_schedule(problem, {});
+        for (std::int32_t scene = 0; scene < problem.scene_count(); ++scene) {
+            if (SceneIdx{scene} == kDayZ) {
+                continue;  // no slot satisfies Z (rule {600, 600}): it would break every round
+            }
+            const auto day = static_cast<std::int32_t>(rng() % 3U);
+            const auto slots = static_cast<std::int32_t>(schedule.slots_of(DayIdx{day}).size());
+            const auto position =
+                static_cast<std::int32_t>(rng() % static_cast<unsigned>(slots + 1));
+            // 350..449 or 1060..1159, one hour long: around sunrise + offsets and sunset - offsets.
+            const auto start = static_cast<std::int32_t>(350 + rng() % 100U + 710U * (rng() % 2U));
+            ASSERT_TRUE(schedule
+                            .add_scene(DayIdx{day}, position,
+                                       Slot{SceneIdx{scene}, start, start + 60, false})
+                            .ok());
+        }
+        Result<std::vector<Violation>> found =
+            cuecut::validator::validate(problem, constraints, schedule);
+        ASSERT_TRUE(found.ok()) << found.status().to_string();
+        // Z is left unplaced, so the completeness check reports it every time; DAYLIGHT is judged
+        // alone.
+        const bool validator_says_ok =
+            std::none_of(found.value().begin(), found.value().end(),
+                         [](const Violation& v) { return v.tag == "DAYLIGHT"; });
+        EXPECT_EQ(validator_says_ok, oracle.value().is_satisfied(problem, schedule))
+            << "schedule hash " << schedule.hash();
+        (validator_says_ok ? satisfied : violated) += 1U;
+    }
+    EXPECT_GT(violated, 100U);
+    EXPECT_GT(satisfied, 0U);
+}
+
+// The same comparison for PERMIT: a seeded walk over the permit problem, each scene on a random day
+// at a random time around the edges of every permitted window (480, 600, 900, 1020, 1080, 1200),
+// so both sides of each boundary and of each date are met.
+TEST(ValidatorAgreement, MatchesThePermitEvaluatorOnRandomTimes) {
+    const ProblemInstance problem = make_permit_problem();
+    const ConstraintSet constraints = make_permit_constraints();
+    Result<HardConstraintRegistry> oracle = HardConstraintRegistry::from_constraints(constraints);
+    ASSERT_TRUE(oracle.ok()) << oracle.status().to_string();
+
+    std::mt19937_64 rng{20261207};
+    std::size_t violated = 0;
+    std::size_t satisfied = 0;
+    for (int round = 0; round < 2000; ++round) {
+        Schedule schedule = make_schedule(problem, {});
+        for (std::int32_t scene = 0; scene < problem.scene_count(); ++scene) {
+            const auto day = static_cast<std::int32_t>(rng() % 3U);
+            const auto slots = static_cast<std::int32_t>(schedule.slots_of(DayIdx{day}).size());
+            const auto position =
+                static_cast<std::int32_t>(rng() % static_cast<unsigned>(slots + 1));
+            const auto start = static_cast<std::int32_t>(470 + 140 * (rng() % 6U) + rng() % 100U);
+            ASSERT_TRUE(schedule
+                            .add_scene(DayIdx{day}, position,
+                                       Slot{SceneIdx{scene}, start, start + 60, false})
+                            .ok());
+        }
+        Result<std::vector<Violation>> found =
+            cuecut::validator::validate(problem, constraints, schedule);
+        ASSERT_TRUE(found.ok()) << found.status().to_string();
+        const bool validator_says_ok = found.value().empty();
+        EXPECT_EQ(validator_says_ok, oracle.value().is_satisfied(problem, schedule))
+            << "schedule hash " << schedule.hash();
+        (validator_says_ok ? satisfied : violated) += 1U;
+    }
+    EXPECT_GT(violated, 100U);
+    EXPECT_GT(satisfied, 100U);
 }

@@ -335,7 +335,8 @@ TEST(ViolationInjection, EveryHardConstraintOfTheSetHasACase) {
         EXPECT_TRUE(covered.count(spec.tag()) == 1U)
             << "no file in " << kCasesDir.string() << " breaks " << spec.tag() << "; add one";
     }
-    EXPECT_EQ(hard, 4U) << "make_constraints() has AV-ACTOR, AV-LOC, CONTRACT and DEPS";
+    EXPECT_EQ(hard, 8U) << "make_constraints() has AV-ACTOR, AV-LOC, CONTRACT, DEPS, DLIMIT, TURN, "
+                           "DAYLIGHT and PERMIT";
     // The built-in completeness check has no entry in the set, so it is named here.
     EXPECT_TRUE(covered.count(std::string(cuecut::validator::kUnplacedTag)) == 1U)
         << "no case file for " << cuecut::validator::kUnplacedTag;

@@ -58,6 +58,17 @@ struct SetupBuffers {
     std::int32_t transition_minutes = 0;
 };
 
+// Sunrise and sunset, in minutes of the day, for a range of days. The light lasts
+// from `daylight.start()` (sunrise) to `daylight.end()` (sunset), so
+// 0 <= sunrise < sunset <= 1440; ProductionCalendar::create rejects an empty
+// interval. The range is non-empty and half-open, like every DayRange. A
+// DaylightWindow rule (scene.hpp) is applied to this interval; this type only
+// carries the data. See ADR 0019.
+struct DaylightPeriod {
+    DayRange days;
+    Interval daylight;
+};
+
 // When the company works. Days are project-relative (DayIdx, day 0 = project
 // start; ADR 0002). The engine knows no dates, so the weekday of day 0 is part
 // of the input: the boundary (importer, API) derives it from the project's
@@ -85,6 +96,10 @@ public:
         // next. Carried data.
         std::int32_t min_turnaround_minutes = 0;
         SetupBuffers buffers;
+        // Sunrise and sunset by day range. Optional: empty means the calendar has no
+        // daylight data. Any order; ranges must not overlap (they may touch). Days
+        // not covered by a range have no daylight data.
+        std::vector<DaylightPeriod> daylight_periods;
     };
 
     // InvalidArgument, with a message that names the problem, when: the weekday
@@ -92,7 +107,9 @@ public:
     // end at or before they start, or leave the day; an exceptional day is not a
     // valid day, is listed twice, or is also a non-working date; a non-working
     // range is invalid; a meal break is malformed; a limit or buffer is outside
-    // its range (0..1440 minutes; the daily cap 1..1440).
+    // its range (0..1440 minutes; the daily cap 1..1440); a daylight period has
+    // no days or its sunrise is not before its sunset; two daylight periods
+    // share a day.
     [[nodiscard]] static Result<ProductionCalendar> create(Spec spec) noexcept;
 
     [[nodiscard]] Weekday day_zero_weekday() const noexcept { return day_zero_weekday_; }
@@ -123,6 +140,15 @@ public:
         return min_turnaround_minutes_;
     }
     [[nodiscard]] const SetupBuffers& buffers() const noexcept { return buffers_; }
+    // Sorted by first day; never overlapping.
+    [[nodiscard]] const std::vector<DaylightPeriod>& daylight_periods() const noexcept {
+        return daylight_periods_;
+    }
+
+    // Sunrise to sunset of `day` as one interval [sunrise, sunset), or nothing when
+    // no daylight period covers it or the day is invalid. Any valid day has
+    // daylight, whether or not the company works that day.
+    [[nodiscard]] std::optional<Interval> daylight_for_day(DayIdx day) const noexcept;
 
     // Weekday of `day`. Nothing for an invalid day.
     [[nodiscard]] std::optional<Weekday> weekday_of(DayIdx day) const noexcept;
@@ -164,7 +190,8 @@ private:
     ProductionCalendar(const Spec& spec, std::vector<WeekdayHours> weekly_hours,
                        std::vector<DayRange> non_working_dates,
                        std::vector<ExceptionalWorkingDay> exceptional_working_days,
-                       std::vector<MealBreak> meal_breaks);
+                       std::vector<MealBreak> meal_breaks,
+                       std::vector<DaylightPeriod> daylight_periods);
 
     // The hours of `day` after applying exceptions, or nothing when not worked.
     [[nodiscard]] std::optional<Interval> hours_for_day(DayIdx day) const noexcept;
@@ -178,6 +205,7 @@ private:
     std::int32_t overtime_limit_minutes_;
     std::int32_t min_turnaround_minutes_;
     SetupBuffers buffers_;
+    std::vector<DaylightPeriod> daylight_periods_;
 };
 
 }  // namespace cuecut::engine

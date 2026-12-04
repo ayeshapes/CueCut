@@ -136,6 +136,37 @@ Status check_limits(const ProductionCalendar::Spec& spec) {
     return Status{};
 }
 
+std::string days_text(const DayRange& range) {
+    return "days " + std::to_string(range.start().value()) + " to " +
+           std::to_string(range.end().value());
+}
+
+// Every period has days and a non-empty interval; no two share a day. Sorts `periods` by
+// first day (the periods are non-empty, so two with the same first day overlap).
+Status check_daylight_periods(std::vector<DaylightPeriod>& periods) {
+    for (const DaylightPeriod& period : periods) {
+        if (period.days.empty()) {
+            return invalid_calendar("daylight period must cover at least one day",
+                                    days_text(period.days));
+        }
+        const std::string what = "daylight on " + days_text(period.days);
+        const Status window = check_not_empty(period.daylight, what);
+        if (!window.ok()) {
+            return calendar_window_error(window, days_text(period.days));
+        }
+    }
+    std::sort(periods.begin(), periods.end(),
+              [](const DaylightPeriod& a, const DaylightPeriod& b) { return a.days < b.days; });
+    for (std::size_t i = 1; i < periods.size(); ++i) {
+        if (periods[i - 1].days.overlaps(periods[i].days)) {
+            return invalid_calendar(
+                "daylight periods must not overlap",
+                days_text(periods[i - 1].days) + " and " + days_text(periods[i].days));
+        }
+    }
+    return Status{};
+}
+
 // Which meal breaks are taken inside `hours`, as the windows they occupy, using
 // the rule documented on ProductionCalendar::day_capacity_minutes. `meals` is
 // already sorted, so the result does not depend on input order.
@@ -178,7 +209,8 @@ std::string_view weekday_name(Weekday weekday) noexcept {
 ProductionCalendar::ProductionCalendar(const Spec& spec, std::vector<WeekdayHours> weekly_hours,
                                        std::vector<DayRange> non_working_dates,
                                        std::vector<ExceptionalWorkingDay> exceptional_working_days,
-                                       std::vector<MealBreak> meal_breaks)
+                                       std::vector<MealBreak> meal_breaks,
+                                       std::vector<DaylightPeriod> daylight_periods)
     : day_zero_weekday_(spec.day_zero_weekday),
       weekly_hours_(std::move(weekly_hours)),
       non_working_dates_(std::move(non_working_dates)),
@@ -187,7 +219,8 @@ ProductionCalendar::ProductionCalendar(const Spec& spec, std::vector<WeekdayHour
       max_daily_working_minutes_(spec.max_daily_working_minutes),
       overtime_limit_minutes_(spec.overtime_limit_minutes),
       min_turnaround_minutes_(spec.min_turnaround_minutes),
-      buffers_(spec.buffers) {}
+      buffers_(spec.buffers),
+      daylight_periods_(std::move(daylight_periods)) {}
 
 Result<ProductionCalendar> ProductionCalendar::create(Spec spec) noexcept {
     if (!is_known(spec.day_zero_weekday)) {
@@ -210,6 +243,10 @@ Result<ProductionCalendar> ProductionCalendar::create(Spec spec) noexcept {
     if (Status status = check_limits(spec); !status.ok()) {
         return status;
     }
+    std::vector<DaylightPeriod> daylight = std::move(spec.daylight_periods);
+    if (Status status = check_daylight_periods(daylight); !status.ok()) {
+        return status;
+    }
 
     // Canonical order, so queries and accessors never depend on input order.
     std::vector<WeekdayHours> weekly = std::move(spec.weekly_hours);
@@ -226,8 +263,12 @@ Result<ProductionCalendar> ProductionCalendar::create(Spec spec) noexcept {
                std::tie(b.earliest_start, b.latest_start, b.length_minutes);
     });
 
-    return ProductionCalendar{spec, std::move(weekly), std::move(non_working),
-                              std::move(exceptional), std::move(meals)};
+    return ProductionCalendar{spec,
+                              std::move(weekly),
+                              std::move(non_working),
+                              std::move(exceptional),
+                              std::move(meals),
+                              std::move(daylight)};
 }
 
 std::optional<Weekday> ProductionCalendar::weekday_of(DayIdx day) const noexcept {
@@ -238,6 +279,23 @@ std::optional<Weekday> ProductionCalendar::weekday_of(DayIdx day) const noexcept
     const std::int64_t index =
         (static_cast<std::int64_t>(day_zero_weekday_) + static_cast<std::int64_t>(day.value())) % 7;
     return static_cast<Weekday>(index);
+}
+
+std::optional<Interval> ProductionCalendar::daylight_for_day(DayIdx day) const noexcept {
+    if (!day.valid()) {
+        return std::nullopt;
+    }
+    // The last period starting at or before `day`; periods do not overlap, so it is the only
+    // candidate.
+    const auto after = std::upper_bound(
+        daylight_periods_.begin(), daylight_periods_.end(), day,
+        [](DayIdx target, const DaylightPeriod& entry) { return target < entry.days.start(); });
+    if (after == daylight_periods_.begin()) {
+        return std::nullopt;
+    }
+    const DaylightPeriod& candidate = *(after - 1);
+    return candidate.days.contains(day) ? std::optional<Interval>{candidate.daylight}
+                                        : std::nullopt;
 }
 
 std::optional<Interval> ProductionCalendar::hours_for_day(DayIdx day) const noexcept {

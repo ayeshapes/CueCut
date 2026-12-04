@@ -1,0 +1,53 @@
+{
+  "description": "LOC2's permit allows 09:00 to 23:00 only; S2 is shot there from 23:00 to 24:00 on day 2: it ends 60 minutes after the permit's window.",
+  "constraint": "PERMIT",
+  "calculation": [
+    "LOC2's permit has no permitted dates (every day is allowed) and one time window 540..1380 (09:00 to 23:00). A shoot must lie entirely inside it: start >= 540 and end <= 1380.",
+    "S2 is at LOC2 on day 2 (index 2) at 1380..1440. It starts at 1380, which is inside, but ends at 1440 > 1380: PERMIT, one violation, on S2. (The same slot ending at 1380 would be legal.)",
+    "The rest is the known good schedule with S2 moved to the end of day 2. LOC2 is open on day 2 and A_FREE has no contract limit, so no AV-LOC, AV-ACTOR or CONTRACT. Day 2 work: 60 minutes, so no DLIMIT. A_FREE wraps at 720 on day 0 (S6) and next works on day 2 at 1380: rest 2 x 1440 + 1380 - 720 = 3540 >= 660, so no TURN. S4 (the only scene with a daylight rule) is at 600..660 on day 1, inside 540..1200, so no DAYLIGHT. Expected: PERMIT on S2, once."
+  ],
+  "days": [
+    [
+      {
+        "scene": "S1",
+        "start": 540,
+        "end": 600
+      },
+      {
+        "scene": "S5",
+        "start": 600,
+        "end": 660
+      },
+      {
+        "scene": "S6",
+        "start": 660,
+        "end": 720
+      }
+    ],
+    [
+      {
+        "scene": "S3",
+        "start": 540,
+        "end": 600
+      },
+      {
+        "scene": "S4",
+        "start": 600,
+        "end": 660
+      }
+    ],
+    [
+      {
+        "scene": "S2",
+        "start": 1380,
+        "end": 1440
+      }
+    ]
+  ],
+  "expected": [
+    {
+      "tag": "PERMIT",
+      "scene": "S2"
+    }
+  ]
+}

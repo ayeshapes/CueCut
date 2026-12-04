@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -66,6 +67,85 @@ TEST(Explain, AnUnplacedSceneSaysItIsNotScheduled) {
     EXPECT_EQ(explain::unplaced("SC"), "Scene SC is not scheduled on any day.");
 }
 
+TEST(Explain, ADayThatRunsTooLongNamesTheSceneTheDayAndBothFigures) {
+    EXPECT_EQ(explain::day_too_long("SE", 0, 360, 330),
+              "Scene SE is on day 1, and with it the day's work takes 360 minutes, but at most "
+              "330 minutes are allowed.");
+}
+
+TEST(Explain, ATurnaroundThatIsTooShortNamesTheActorBothDaysAndBothFigures) {
+    EXPECT_EQ(explain::turnaround_too_short("SD", 1, Named{"A1", ""}, 0, 600, 660),
+              "Scene SD is on day 2, but actor A1 wraps on day 1 and has only 600 minutes of rest "
+              "before this call, and at least 660 minutes are required.");
+    EXPECT_EQ(explain::turnaround_too_short("S-104", 4, Named{"A-7", "Maya Khan"}, 2, 659, 660),
+              "Scene S-104 is on day 5, but Maya Khan wraps on day 3 and has only 659 minutes of "
+              "rest before this call, and at least 660 minutes are required.");
+}
+
+TEST(Explain, ADayTheCompanyDoesNotWorkSaysSo) {
+    EXPECT_EQ(explain::day_not_worked("SE", 4),
+              "Scene SE is on day 5, but the company does not work that day.");
+}
+
+TEST(Explain, ASceneOutsideItsOwnDaylightRuleNamesTheSlotAndTheAllowedHours) {
+    // 370 = 06:10, 430 = 07:10, 390 = 06:30, 1140 = 19:00; DayIdx 0 is "day 1".
+    EXPECT_EQ(explain::outside_daylight("SD", 0, 370, 430, 390, 1140, std::nullopt),
+              "Scene SD is on day 1 from 06:10 to 07:10, but its daylight rule allows it only from "
+              "06:30 to 19:00.");
+}
+
+TEST(Explain, ASceneOutsideItsLocationsDaylightRuleNamesTheLocation) {
+    EXPECT_EQ(explain::outside_daylight("SD", 2, 1125, 1186, 375, 1185, Named{"L2", ""}),
+              "Scene SD is on day 3 from 18:45 to 19:46, but the daylight rule of location L2 "
+              "allows it only from 06:15 to 19:45.");
+    EXPECT_EQ(
+        explain::outside_daylight("SD", 2, 1125, 1186, 375, 1185, Named{"L2", "Harbour Warehouse"}),
+        "Scene SD is on day 3 from 18:45 to 19:46, but the daylight rule of Harbour "
+        "Warehouse allows it only from 06:15 to 19:45.");
+}
+
+TEST(Explain, ARuleThatLeavesNoTimeSaysSoInsteadOfNamingAReversedWindow) {
+    // 960 = 16:00 and 600 = 10:00: from after to.
+    EXPECT_EQ(explain::outside_daylight("SZ", 0, 600, 660, 960, 600, std::nullopt),
+              "Scene SZ is on day 1 from 10:00 to 11:00, but its daylight rule leaves no time that "
+              "day.");
+    EXPECT_EQ(explain::outside_daylight("SZ", 0, 600, 660, 960, 600, Named{"L2", ""}),
+              "Scene SZ is on day 1 from 10:00 to 11:00, but the daylight rule of location L2 "
+              "leaves no time that day.");
+}
+
+TEST(Explain, TheEndOfTheDayIsWrittenAs2400) {
+    EXPECT_EQ(explain::outside_daylight("SD", 0, 1380, 1440, 0, 1200, std::nullopt),
+              "Scene SD is on day 1 from 23:00 to 24:00, but its daylight rule allows it only from "
+              "00:00 to 20:00.");
+}
+
+TEST(Explain, ADayWithNoSunriseAndSunsetSaysSo) {
+    EXPECT_EQ(explain::no_daylight_data("SD", 2),
+              "Scene SD is on day 3 and has a daylight rule, but the calendar has no sunrise and "
+              "sunset for that day.");
+}
+
+TEST(Explain, ADayTheLocationsPermitDoesNotAllowNamesTheLocation) {
+    EXPECT_EQ(explain::day_not_permitted("SD", 2, Named{"L2", ""}),
+              "Scene SD is on day 3, but the permit for location L2 does not allow shooting that "
+              "day.");
+    EXPECT_EQ(explain::day_not_permitted("SD", 2, Named{"L2", "Harbour Warehouse"}),
+              "Scene SD is on day 3, but the permit for Harbour Warehouse does not allow shooting "
+              "that day.");
+}
+
+TEST(Explain, AnHourOutsideThePermitNamesTheSlotAndEveryPermittedWindow) {
+    // 370 = 06:10, 430 = 07:10, 480 = 08:00, 720 = 12:00, 780 = 13:00, 1020 = 17:00.
+    EXPECT_EQ(explain::outside_permit_hours("SD", 0, 370, 430, Named{"L2", ""}, {{480, 720}}),
+              "Scene SD is on day 1 from 06:10 to 07:10, but the permit for location L2 allows "
+              "shooting only from 08:00 to 12:00.");
+    EXPECT_EQ(explain::outside_permit_hours("SD", 0, 370, 430, Named{"L2", "Harbour Warehouse"},
+                                            {{480, 720}, {780, 1020}}),
+              "Scene SD is on day 1 from 06:10 to 07:10, but the permit for Harbour Warehouse "
+              "allows shooting only from 08:00 to 12:00 and from 13:00 to 17:00.");
+}
+
 // Every template, with and without a display name, for the scan below.
 std::vector<std::string> every_message() {
     return {
@@ -78,6 +158,20 @@ std::vector<std::string> every_message() {
         explain::dependency_later_same_day("SB", "SA", 0),
         explain::dependency_on_later_day("SB", 0, "SA", 2),
         explain::unplaced("SC"),
+        explain::day_too_long("SE", 0, 360, 330),
+        explain::day_not_worked("SE", 4),
+        explain::turnaround_too_short("SD", 1, Named{"A1", ""}, 0, 600, 660),
+        explain::turnaround_too_short("S-104", 4, Named{"A-7", "Maya Khan"}, 2, 659, 660),
+        explain::outside_daylight("SD", 0, 370, 430, 390, 1140, std::nullopt),
+        explain::outside_daylight("SD", 2, 1125, 1186, 375, 1185, Named{"L2", ""}),
+        explain::outside_daylight("SD", 2, 1125, 1186, 375, 1185, Named{"L2", "Harbour Warehouse"}),
+        explain::outside_daylight("SZ", 0, 600, 660, 960, 600, std::nullopt),
+        explain::no_daylight_data("SD", 2),
+        explain::day_not_permitted("SD", 2, Named{"L2", ""}),
+        explain::day_not_permitted("SD", 2, Named{"L2", "Harbour Warehouse"}),
+        explain::outside_permit_hours("SD", 0, 370, 430, Named{"L2", ""}, {{480, 720}}),
+        explain::outside_permit_hours("SD", 0, 370, 430, Named{"L2", "Harbour Warehouse"},
+                                      {{480, 720}, {780, 1020}}),
     };
 }
 
@@ -86,7 +180,7 @@ TEST(Explain, NoMessageUsesDeveloperVocabulary) {
     const std::vector<std::string> banned = {
         "tag", "index", "slot", "null", "id=", "idx", "constraint", "cuecut:", "day 0"};
     const std::vector<std::string> messages = every_message();
-    ASSERT_EQ(messages.size(), 9U);  // 6 templates, 3 of them in a named and an unnamed form
+    ASSERT_EQ(messages.size(), 22U);  // 13 templates, 7 of them in more than one form
     for (const std::string& message : messages) {
         for (const std::string& word : banned) {
             EXPECT_EQ(message.find(word), std::string::npos) << '"' << word << "\" in: " << message;

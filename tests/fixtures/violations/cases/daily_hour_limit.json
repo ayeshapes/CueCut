@@ -1,0 +1,16 @@
+{
+  "description": "Day 0 holds five scenes whose work, with the transitions between them, is 30 minutes more than the day allows.",
+  "constraint": "DLIMIT",
+  "calculation": [
+    "Calendar: Monday to Wednesday work 540..840, which is 300 minutes; no meal; overtime limit 30; setup 0; transition 15. Day 0 therefore allows 300 + 0 + 30 = 330 minutes.",
+    "Day 0 order is S1, S3, S5, S6, S2. Durations 5 x 60 = 300. Setup 0 (no location states one and the calendar's is 0). Transitions 4 gaps x 15 = 60. Meals 0. Work 300 + 0 + 60 + 0 = 360 > 330, by 30.",
+    "Running total in order: S1 60, S3 60+15+60 = 135, S5 210, S6 285, S2 285+15+60 = 360. S2 is the first scene past 330, so DLIMIT, one violation, on S2.",
+    "S1, S3, S5, S6 are at LOC1 and S2 at LOC2, all open on day 0. A_AVAIL, A_STOP and A_FREE are available and in contract on day 0. S5 is before S6. S4 is on day 1, its first contract day. No AV-ACTOR, AV-LOC, CONTRACT or DEPS. Day 1 holds one scene (60 minutes, far under 330). Expected: DLIMIT on S2, once."
+  ],
+  "days": [
+    [ { "scene": "S1", "start": 540, "end": 600 }, { "scene": "S3", "start": 615, "end": 675 }, { "scene": "S5", "start": 690, "end": 750 }, { "scene": "S6", "start": 765, "end": 825 }, { "scene": "S2", "start": 840, "end": 900 } ],
+    [ { "scene": "S4", "start": 540, "end": 600 } ],
+    []
+  ],
+  "expected": [ { "tag": "DLIMIT", "scene": "S2" } ]
+}

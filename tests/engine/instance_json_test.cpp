@@ -680,3 +680,128 @@ TEST(InstanceJson, RefusesToDumpWhatItCouldNotLoadBack) {
     EXPECT_EQ(cuecut::engine::dump_instance_json(twins.value()).status().code(),
               StatusCode::AlreadyExists);
 }
+
+// ---- Sunrise and sunset ------------------------------------------------------------------------
+
+namespace {
+
+std::string daylight_text() {
+    return read_file(cuecut::testing::fixture_path("instance/daylight.json"));
+}
+
+// minimal() plus these daylight periods.
+json with_daylight(const std::string& periods) {
+    json document = minimal();
+    document["production_calendar"]["daylight_periods"] = json::parse(periods);
+    return document;
+}
+
+}  // namespace
+
+TEST(InstanceJsonDaylight, RoundTripsTheFixtureExactly) {
+    // The fixture is hand-written in canonical form, so the dump must be the same bytes.
+    const std::string text = daylight_text();
+    EXPECT_EQ(dump(load(text)), text);
+    EXPECT_EQ(dump(load(dump(load(text)))), text);
+}
+
+TEST(InstanceJsonDaylight, LoadsTheFixtureIntoTheCalendar) {
+    const ProblemInstance instance = load(daylight_text());
+    const auto& calendar = instance.calendar();
+    ASSERT_EQ(calendar.daylight_periods().size(), 2U);
+    // Days 0..9: sunrise 06:00 = 360, sunset 20:00 = 1200. Days 10..19: 390 and 1170.
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{9}),
+              Interval::create(cuecut::engine::Minute{360}, cuecut::engine::Minute{1200}).value());
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{10}),
+              Interval::create(cuecut::engine::Minute{390}, cuecut::engine::Minute{1170}).value());
+    EXPECT_EQ(calendar.daylight_for_day(DayIdx{20}), std::nullopt);
+}
+
+TEST(InstanceJsonDaylight, AnInstanceWithoutDaylightHasNoneAndDumpsNone) {
+    const ProblemInstance instance = load(minimal().dump());
+    EXPECT_TRUE(instance.calendar().daylight_periods().empty());
+    EXPECT_EQ(instance.calendar().daylight_for_day(DayIdx{0}), std::nullopt);
+    EXPECT_FALSE(json::parse(dump(instance))["production_calendar"].contains("daylight_periods"));
+    // The existing full fixture has no calendar daylight and still round trips unchanged.
+    const std::string full = full_text();
+    EXPECT_EQ(json::parse(dump(load(full))), json::parse(full));
+}
+
+TEST(InstanceJsonDaylight, AnEmptyListIsTheSameAsAbsent) {
+    const ProblemInstance instance = load(with_daylight("[]").dump());
+    EXPECT_TRUE(instance.calendar().daylight_periods().empty());
+    EXPECT_EQ(dump(instance), dump(load(minimal().dump())));
+}
+
+TEST(InstanceJsonDaylight, SortsThePeriodsOnTheWayThrough) {
+    const std::string shuffled = with_daylight(R"([
+      {"start_day":10,"end_day":20,"sunrise_minute":390,"sunset_minute":1170},
+      {"start_day":0,"end_day":10,"sunrise_minute":360,"sunset_minute":1200}])")
+                                     .dump();
+    const json dumped = json::parse(dump(load(shuffled)));
+    const json& periods = dumped["production_calendar"]["daylight_periods"];
+    ASSERT_EQ(periods.size(), 2U);
+    EXPECT_EQ(periods[0]["start_day"], 0);
+    EXPECT_EQ(periods[1]["start_day"], 10);
+}
+
+TEST(InstanceJsonDaylight, AcceptsTheLimits) {
+    // Sunrise 0, sunset 1440, and a one-minute day at the very end.
+    const ProblemInstance instance = load(with_daylight(R"([
+      {"start_day":0,"end_day":1,"sunrise_minute":0,"sunset_minute":1440},
+      {"start_day":1,"end_day":2,"sunrise_minute":1439,"sunset_minute":1440}])")
+                                              .dump());
+    EXPECT_EQ(instance.calendar().daylight_periods().size(), 2U);
+    EXPECT_EQ(json::parse(dump(instance)), with_daylight(R"([
+      {"start_day":0,"end_day":1,"sunrise_minute":0,"sunset_minute":1440},
+      {"start_day":1,"end_day":2,"sunrise_minute":1439,"sunset_minute":1440}])"));
+}
+
+TEST(InstanceJsonDaylight, RejectsBadMinutes) {
+    const std::string base = "/production_calendar/daylight_periods/0/";
+    const json periods =
+        json::parse(R"([{"start_day":0,"end_day":5,"sunrise_minute":360,"sunset_minute":1200}])");
+    json document = minimal();
+    document["production_calendar"]["daylight_periods"] = periods;
+    // Sunset equal to sunrise, sunset before sunrise, sunset one past the day, sunrise below 0.
+    expect_rejected_in(document, base + "sunset_minute", 360, kInvalid, "days 0 to 5");
+    expect_rejected_in(document, base + "sunset_minute", 359, kInvalid, "days 0 to 5");
+    expect_rejected_in(document, base + "sunset_minute", 1441, kInvalid, "days 0 to 5");
+    expect_rejected_in(document, base + "sunrise_minute", -1, kInvalid, "days 0 to 5");
+}
+
+TEST(InstanceJsonDaylight, RejectsBadDayRanges) {
+    const std::string base = "/production_calendar/daylight_periods/0/";
+    json document = minimal();
+    document["production_calendar"]["daylight_periods"] =
+        json::parse(R"([{"start_day":0,"end_day":5,"sunrise_minute":360,"sunset_minute":1200}])");
+    expect_rejected_in(document, base + "end_day", 0, kInvalid, "daylight_periods[0]");
+    expect_rejected_in(document, base + "start_day", 6, kInvalid, "daylight_periods[0]");
+    expect_rejected_in(document, base + "start_day", -1, kInvalid, "daylight_periods[0]");
+}
+
+TEST(InstanceJsonDaylight, RejectsOverlappingPeriods) {
+    const json document = with_daylight(R"([
+      {"start_day":0,"end_day":10,"sunrise_minute":360,"sunset_minute":1200},
+      {"start_day":9,"end_day":12,"sunrise_minute":360,"sunset_minute":1200}])");
+    expect_text_rejected(document.dump(), kInvalid, "days 0 to 10 and days 9 to 12");
+}
+
+TEST(InstanceJsonDaylight, RejectsMissingUnknownAndMistypedFields) {
+    const std::string base = "/production_calendar/daylight_periods/0/";
+    json document = minimal();
+    document["production_calendar"]["daylight_periods"] =
+        json::parse(R"([{"start_day":0,"end_day":5,"sunrise_minute":360,"sunset_minute":1200}])");
+    for (const char* name : {"start_day", "end_day", "sunrise_minute", "sunset_minute"}) {
+        json missing = document;
+        missing["production_calendar"]["daylight_periods"][0].erase(name);
+        expect_text_rejected(missing.dump(), kInvalid, std::string("daylight_periods[0].") + name);
+    }
+    expect_rejected_in(document, base + "sunset", 1200, kInvalid, "daylight_periods[0].sunset");
+    expect_rejected_in(document, base + "sunrise_minute", 360.5, kInvalid,
+                       "daylight_periods[0].sunrise_minute");
+    expect_rejected_in(document, base + "sunrise_minute", "06:00", kInvalid,
+                       "daylight_periods[0].sunrise_minute");
+    expect_rejected("/production_calendar/daylight_periods", 7, kInvalid,
+                    "production_calendar.daylight_periods");
+}

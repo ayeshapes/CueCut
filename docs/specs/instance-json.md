@@ -40,6 +40,15 @@ Required: `day_count` (0..36600), `production_calendar`, `scenes`, `actors`,
 | `overtime_limit_minutes` | | 0 | 0..1440 |
 | `min_turnaround_minutes` | | 0: no minimum rest | 0..1440 |
 | `buffers` | | both 0 | `{setup_minutes, transition_minutes}`, each optional, 0 |
+| `daylight_periods` | | empty: no sunrise or sunset data | `{start_day, end_day, sunrise_minute, sunset_minute}`, all required; see below |
+
+`daylight_periods` gives sunrise and sunset for a range of days, so that a scene's or location's
+`daylight` rule has something to apply to ([ADR 0019](../adr/0019-sunrise-and-sunset-are-day-range-periods-in-the-production-calendar.md)).
+Each entry is a day range (`0 <= start_day < end_day`, half-open) and the time of the light in
+minutes of the day, `0 <= sunrise_minute < sunset_minute <= 1440`. Entries may be in any order and
+may touch (`[0, 10)` then `[10, 20)`); **two entries sharing a day are an error**. A day that no
+entry covers has no daylight data, which is not the same as a day with light all day. `[]` and an
+absent field are the same; the name differs from the `daylight` rule of scenes and locations on purpose.
 
 ### `scenes[]`
 
@@ -97,8 +106,9 @@ is. They are **not kept**: a dump never contains them.
 ## Canonical dump
 
 Keys sorted, two-space indent, trailing newline. Optional fields at their default
-are left out. Normalized lists (availability, permit, calendar) come out sorted
-and merged; scene lists keep their order. Loading a dump gives an equal instance.
+are left out (so an instance with no daylight data dumps without `daylight_periods`, exactly as
+before the field existed). Normalized lists (availability, permit, calendar) come out sorted
+and merged; `daylight_periods` comes out sorted by `start_day` but is not merged; scene lists keep their order. Loading a dump gives an equal instance.
 
 Not carried, because `ProblemInstance` does not hold it: travel matrix, crew,
 equipment, constraints and locks.
@@ -133,5 +143,10 @@ the sample's locked scene (S05) is a scene whose `date_restrictions.permitted` i
 the day the mock schedule locks it. Carrying real locks (`LockSpec`) in the instance JSON is not
 part of this draft.
 
+`tests/fixtures/instance/daylight.json` is the fixture for `daylight_periods`; it is in canonical form,
+so a dump of it must be the same bytes. It is separate from `sample.json` on purpose: that file is
+copied byte for byte into the mock and does not carry the field.
+
 Tests: `tests/engine/instance_json_test.cpp`, `tests/engine/sample_fixture_test.cpp`, fixtures
-`tests/fixtures/instance/full.json` and `tests/fixtures/sample*.json`.
+`tests/fixtures/instance/full.json`, `tests/fixtures/instance/daylight.json` and
+`tests/fixtures/sample*.json`.

@@ -1,0 +1,62 @@
+{
+  "actors": [
+    {
+      "availability": [
+        {
+          "end_day": 30,
+          "start_day": 0
+        }
+      ],
+      "id": "A-1"
+    }
+  ],
+  "day_count": 30,
+  "locations": [
+    {
+      "availability": [],
+      "id": "L-1"
+    }
+  ],
+  "production_calendar": {
+    "day_zero_weekday": "MONDAY",
+    "daylight_periods": [
+      {
+        "end_day": 10,
+        "start_day": 0,
+        "sunrise_minute": 360,
+        "sunset_minute": 1200
+      },
+      {
+        "end_day": 20,
+        "start_day": 10,
+        "sunrise_minute": 390,
+        "sunset_minute": 1170
+      }
+    ],
+    "weekly_hours": [
+      {
+        "end_minute": 1020,
+        "start_minute": 420,
+        "weekday": "MONDAY"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "actor_ids": [
+        "A-1"
+      ],
+      "day_night": "DAY",
+      "daylight": {
+        "minutes_after_sunrise": 30,
+        "minutes_before_sunset": 60
+      },
+      "duration_minutes": 60,
+      "id": "S-1",
+      "interior_exterior": "EXTERIOR",
+      "location_id": "L-1",
+      "page_eighths": 8,
+      "priority": 2
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "description": "A_FREE wraps S2 at 23:00 on day 0 and is called for S5 at 09:00 on day 1: 600 minutes of rest, 60 short of the minimum.",
+  "constraint": "TURN",
+  "calculation": [
+    "The calendar's minimum turnaround is 660 minutes. A_FREE has S2, S5 and S6. Day 0: S2 runs 1320..1380, so A_FREE wraps at 1380. Day 1: S5 runs 540..600 and S6 600..660, so the call is 540.",
+    "Gap = (1 - 0) x 1440 + 540 - 1380 = 1440 + 540 - 1380 = 600 < 660: TURN, one violation, on S5 (the scene that holds the call).",
+    "No other actor has two working days: A_AVAIL has S1 (day 0), A_STOP has S3 (day 1), A_START has S4 (day 1). S2 is at LOC2, open on day 0. S5 comes before S6, so DEPS holds. S3 and S4 are on day 1, inside their contracts.",
+    "Day 0 work: 2 x 60 + 1 x 15 = 135 minutes. Day 1 work: 4 x 60 + 3 x 15 = 285 minutes. Both are at most 330, so no DLIMIT. Expected: TURN on S5, once."
+  ],
+  "days": [
+    [ { "scene": "S1", "start": 540, "end": 600 }, { "scene": "S2", "start": 1320, "end": 1380 } ],
+    [ { "scene": "S5", "start": 540, "end": 600 }, { "scene": "S6", "start": 600, "end": 660 }, { "scene": "S3", "start": 660, "end": 720 }, { "scene": "S4", "start": 720, "end": 780 } ],
+    []
+  ],
+  "expected": [ { "tag": "TURN", "scene": "S5" } ]
+}

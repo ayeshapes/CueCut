@@ -1,7 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace cuecut::validator::explain {
 
@@ -53,5 +56,57 @@ struct Named {
 
 // "Scene SC is not scheduled on any day."
 [[nodiscard]] std::string unplaced(const std::string& scene_id);
+
+// The scene is the one at which the day's work first goes past what the calendar allows. The
+// minutes are the whole day's work and the most the day allows (regular day plus overtime).
+// "Scene SE is on day 1, and with it the day's work takes 360 minutes, but at most 330 minutes are
+// allowed."
+[[nodiscard]] std::string day_too_long(const std::string& scene_id, std::int32_t day_index,
+                                       std::int64_t needed_minutes, std::int64_t allowed_minutes);
+
+// The scene holds the actor's call on this day; the rest is counted from their wrap on the earlier
+// working day to this call.
+// "Scene SD is on day 2, but actor A1 wraps on day 1 and has only 600 minutes of rest before this
+// call, and at least 660 minutes are required."
+[[nodiscard]] std::string turnaround_too_short(const std::string& scene_id, std::int32_t day_index,
+                                               const Named& actor, std::int32_t wrap_day_index,
+                                               std::int64_t rest_minutes,
+                                               std::int64_t required_minutes);
+
+// The scene's day is one the company does not work at all.
+// "Scene SE is on day 5, but the company does not work that day."
+[[nodiscard]] std::string day_not_worked(const std::string& scene_id, std::int32_t day_index);
+
+// The scene's slot is outside the hours its daylight rule allows that day. `from` and `to` are the
+// rule's limits as minutes of the day (sunrise plus the first offset, sunset minus the second).
+// `location` is empty for the scene's own rule and names the location for a location's rule. When
+// `from` is not before `to` the rule leaves no time at all.
+// "Scene SD is on day 1 from 06:10 to 07:10, but its daylight rule allows it only from 06:30 to
+// 19:00."
+// "Scene SD is on day 3 from 18:45 to 19:46, but the daylight rule of location L2 allows it only
+// from 06:15 to 19:45."
+[[nodiscard]] std::string outside_daylight(const std::string& scene_id, std::int32_t day_index,
+                                           std::int32_t start_minute, std::int32_t end_minute,
+                                           std::int32_t from_minute, std::int32_t to_minute,
+                                           const std::optional<Named>& location);
+
+// The scene has a daylight rule, but the calendar has no sunrise and sunset for its day.
+// "Scene SD is on day 3 and has a daylight rule, but the calendar has no sunrise and sunset for
+// that day."
+[[nodiscard]] std::string no_daylight_data(const std::string& scene_id, std::int32_t day_index);
+
+// The location's permit does not cover the scene's day at all.
+// "Scene SD is on day 3, but the permit for Harbour Warehouse does not allow shooting that day."
+[[nodiscard]] std::string day_not_permitted(const std::string& scene_id, std::int32_t day_index,
+                                            const Named& location);
+
+// The day is permitted but the slot does not fit inside one permitted time window. `windows` are
+// the location's permitted hours as (from, to) minutes of the day, in order, adjacent ones joined.
+// "Scene SD is on day 1 from 06:10 to 07:10, but the permit for location L2 allows shooting only
+// from 08:00 to 12:00 and from 13:00 to 17:00."
+[[nodiscard]] std::string outside_permit_hours(
+    const std::string& scene_id, std::int32_t day_index, std::int32_t start_minute,
+    std::int32_t end_minute, const Named& location,
+    const std::vector<std::pair<std::int32_t, std::int32_t>>& windows);
 
 }  // namespace cuecut::validator::explain
